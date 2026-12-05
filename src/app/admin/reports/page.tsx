@@ -32,6 +32,7 @@ import {
   FullReportData,
   MemberPerformanceRow,
 } from "@/lib/reports/export";
+import KpiChartsDashboard from "@/components/reports/KpiChartsDashboard";
 
 export default function AdminReportsPage() {
   const [data, setData] = useState<FullReportData | null>(null);
@@ -116,7 +117,7 @@ export default function AdminReportsPage() {
               <select
                 value={selectedQuarterId}
                 onChange={(e) => setSelectedQuarterId(e.target.value)}
-                className="appearance-none pr-9 pl-4 py-2.5 text-sm font-semibold rounded-xl bg-[#FAF7F2] border border-[#EADBB6] text-[#640810] focus:outline-none focus:ring-2 focus:ring-[#DCA40C]"
+                className="appearance-none pr-11 pl-4 py-2.5 text-sm font-semibold rounded-xl bg-[#FAF7F2] border border-[#EADBB6] text-[#640810] focus:outline-none focus:ring-2 focus:ring-[#DCA40C]"
               >
                 <option value="ALL">جميع الأوقات والأرباع السنوية</option>
                 {quarters.map((q) => (
@@ -125,7 +126,7 @@ export default function AdminReportsPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#640810] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#640810] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
             {/* Export Dropdown / Actions */}
@@ -291,6 +292,12 @@ export default function AdminReportsPage() {
               </div>
             </div>
 
+            {/* Interactive Animated Charts & Diagrams */}
+            <KpiChartsDashboard
+              data={data}
+              onSelectTierFilter={(tier) => setTierFilter((prev) => (prev === tier ? "ALL" : tier))}
+            />
+
             {/* Voice Sections Breakdown & Voice Parity */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 bg-white p-6 rounded-3xl border border-[#EADBB6] shadow-sm space-y-4">
@@ -387,13 +394,13 @@ export default function AdminReportsPage() {
                 {/* Filters */}
                 <div className="flex flex-wrap items-center gap-2.5 print:hidden">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-stone-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       placeholder="بحث بالاسم أو التليفون..."
                       value={memberSearch}
                       onChange={(e) => setMemberSearch(e.target.value)}
-                      className="pr-8 pl-3 py-1.5 text-xs rounded-xl border border-[#EADBB6] bg-[#FDFBF7] focus:outline-none"
+                      className="pr-10 pl-3 py-2 text-xs rounded-xl border border-[#EADBB6] bg-[#FDFBF7] focus:outline-none"
                     />
                   </div>
 
