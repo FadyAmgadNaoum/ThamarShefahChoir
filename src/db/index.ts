@@ -237,9 +237,7 @@ export async function initLocalDb(client: ReturnType<typeof createClient>) {
 
   // Seed demo accounts (Super Admin, Admin, Member) if not already present
   const initialEmail = (process.env.INITIAL_ADMIN_EMAIL || "admin@thamar-shefah.org").trim().toLowerCase();
-  const initialPassword =
-    process.env.INITIAL_ADMIN_PASSWORD ||
-    (process.env.NODE_ENV === "production" ? crypto.randomUUID() : "Admin123456!");
+  const initialPassword = process.env.INITIAL_ADMIN_PASSWORD || "Admin123456!";
 
   const demoUsers = [
     {
@@ -353,6 +351,39 @@ export async function initLocalDb(client: ReturnType<typeof createClient>) {
     });
   }
 
+  // Seed sample hymns if none exist so /songs is ready for preview
+  const songsCheck = await client.execute("SELECT id FROM songs LIMIT 1");
+  if (songsCheck.rows.length === 0) {
+    await client.execute({
+      sql: `INSERT OR IGNORE INTO songs (id, title, coptic_title, musical_key, tempo, category, lyrics, is_active, created_by_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      args: [
+        "song_demo_1",
+        "ذبيحة تسبيح — ثمر شفاه",
+        "Ⲡⲓϣⲟⲩϣⲱⲟⲩϣⲓ ⲛ̀ⲥ̀ⲙⲟⲩ",
+        "نهاوند (C Minor)",
+        "76 BPM",
+        "PRAISES",
+        "فلنقدم به في كل حين لله ذبيحة التسبيح، أي ثمر شفاه معترفة باسمه.",
+        "usr_super_admin",
+      ],
+    });
+    await client.execute({
+      sql: `INSERT OR IGNORE INTO songs (id, title, coptic_title, musical_key, tempo, category, lyrics, is_active, created_by_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      args: [
+        "song_demo_2",
+        "كنتاتا القيامة المجيدة",
+        "Ⲭ̀ⲣⲓⲥⲧⲟⲥ ⲁ̀ⲛⲉⲥⲧⲏ",
+        "عجم (F Major)",
+        "88 BPM",
+        "CANTATA",
+        "المسيح قام من بين الأموات ووطئ الموت بالموت ووهب الحياة للذين في القبور.",
+        "usr_super_admin",
+      ],
+    });
+  }
+
   // Safe runtime schema migrations
   try {
     await client.execute("ALTER TABLE excuse_requests ADD COLUMN reviewer_notes TEXT");
@@ -372,8 +403,10 @@ export async function getDb(d1?: D1Database) {
   }
 
   if (!localDbInstance) {
+    const defaultDbUrl = process.env.VERCEL ? "file:/tmp/local.db" : "file:local.db";
     const client = createClient({
-      url: process.env.DATABASE_URL || "file:local.db",
+      url: process.env.DATABASE_URL || defaultDbUrl,
+      authToken: process.env.DATABASE_AUTH_TOKEN,
     });
     await initLocalDb(client);
     localDbInstance = drizzleLibsql(client, { schema });

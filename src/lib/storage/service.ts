@@ -76,7 +76,9 @@ export function getMimeType(fileName: string): string {
 /**
  * Local file storage directory fallback for offline local dev and test environments
  */
-const LOCAL_STORAGE_DIR = path.join(process.cwd(), ".storage");
+const LOCAL_STORAGE_DIR = process.env.VERCEL
+  ? path.join("/tmp", ".storage")
+  : path.join(process.cwd(), ".storage");
 
 function ensureLocalStorageDir() {
   if (!fs.existsSync(LOCAL_STORAGE_DIR)) {
