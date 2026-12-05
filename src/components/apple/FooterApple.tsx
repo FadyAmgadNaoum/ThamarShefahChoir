@@ -25,28 +25,10 @@ export default function FooterApple() {
               <h4 className="font-display font-extrabold text-base text-burgundy">
                 كورال ثمر شفاه
               </h4>
-              <p className="text-xs text-charcoal-muted">
+              <p className="text-xs sm:text-sm text-charcoal-muted">
                 ذبيحة تسبيح • إيبارشية سوهاج وأخميم • منذ عام 2000
               </p>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-charcoal-muted">
-            <Link href="/attendance" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              سجل الحضور
-            </Link>
-            <Link href="/excuses" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              بوابة الأعذار
-            </Link>
-            <Link href="/admin/rehearsals" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              جدولة البروفات
-            </Link>
-            <Link href="/admin/excuses" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              صندوق المشرف
-            </Link>
-            <Link href="/login" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              تسجيل الدخول
-            </Link>
           </div>
         </div>
 

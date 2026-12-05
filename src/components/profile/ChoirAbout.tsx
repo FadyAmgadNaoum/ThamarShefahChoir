@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { motion } from "framer-motion";
 import { Heart, Sparkles, Award, Music2 } from "lucide-react";
 import { ChoirProfileData } from "@/data/choir-profile";
 
@@ -10,43 +11,46 @@ interface ChoirAboutProps {
 
 export default function ChoirAbout({ profile }: ChoirAboutProps) {
   const { general } = profile;
+  const [activePillar, setActivePillar] = useState<number | null>(null);
 
   const pillars = [
     {
       icon: Heart,
       titleAr: "التكريس وروح الصلاة",
-      titleEn: "Spiritual Consecration",
       descAr: "التسبيح ليس مجرد أداء موسيقي، بل هو ذبيحة شكر وصلاة حية تُرفع من قلوب خاشعة ومكرسة لمجد الله.",
-      descEn: "Praise is not merely musical performance, but a living sacrifice of thanksgiving and prayer offered from consecrated hearts.",
+      detailAr: "يجتمع المرنمون للصلاة قبل كل بروفة ليكون الصوت نابعاً من قلب ممتلئ بالنعمة.",
     },
     {
       icon: Music2,
       titleAr: "التوزيع الهارموني البوليفوني",
-      titleEn: "Four-Part Harmony (SATB)",
       descAr: "نسج أصوات السوبرانو والألتو والتينور والباص في وحدة صوتية متناغمة تعبر عن جسد الكنيسة الواحد.",
-      descEn: "Blending Soprano, Alto, Tenor, and Bass voices into an exquisite polyphonic tapestry reflecting the unity of the Church.",
+      detailAr: "توزيع رباعي متكامل (SATB) يبرز جمال الألحان الكنسية وتناغم الطبقات الصوتية.",
     },
     {
       icon: Sparkles,
       titleAr: "الكنتاتات والأعمال الطقسية",
-      titleEn: "Liturgical Cantatas & Feasts",
       descAr: "أعمال موسيقية درامية وروحية متكاملة تقدم رسالة الخلاص في أعياد الميلاد والقيامة ومناسبات الكنيسة.",
-      descEn: "Dramatic choral cantatas conveying the message of salvation during Nativity, Pascha, and ecclesiastical feasts.",
+      detailAr: "أعمال مسرحية وموسيقية كبرى تشارك فيها كل أجيال الكورال على مدار السنة الطقسية.",
     },
     {
       icon: Award,
       titleAr: "الأصالة والتراث القبطي",
-      titleEn: "Coptic Liturgical Heritage",
       descAr: "الجمع بين عمق وروحانية التراث القبطي العريق والأساليب الموسيقية الكورالية المعاصرة.",
-      descEn: "Fusing the spiritual depth of ancient Coptic hymnology with refined contemporary choral orchestration.",
+      detailAr: "حفظ الألحان القبطية المسلمة وتقديمها بأسلوب أكاديمي يحافظ على روحها الهادئة.",
     },
   ];
 
   return (
     <section id="about" className="py-20 bg-surface-canvas relative">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold-50 border border-gold-200 text-burgundy-900 text-xs font-bold mb-4">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.5 }}
+          className="text-center max-w-3xl mx-auto mb-16"
+        >
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold-100 border border-gold-200 text-burgundy text-xs font-bold mb-4">
             <span>🕊️</span>
             <span>رسالة وروح الخدمة</span>
           </div>
@@ -56,27 +60,65 @@ export default function ChoirAbout({ profile }: ChoirAboutProps) {
           <p className="text-base sm:text-lg text-charcoal-muted leading-relaxed font-sans">
             {general.fullBioAr}
           </p>
-        </div>
+        </motion.div>
 
-        {/* 4 Pillars Grid */}
+        {/* 4 Interactive Animated Pillars Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {pillars.map((pillar, idx) => {
             const IconComponent = pillar.icon;
+            const isActive = activePillar === idx;
             return (
-              <div
+              <motion.button
                 key={idx}
-                className="bg-white rounded-2xl p-6 border border-gold-200/80 shadow-sm hover:shadow-md hover:border-gold transition-all group"
+                type="button"
+                onClick={() => setActivePillar(isActive ? null : idx)}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.45, delay: idx * 0.08 }}
+                whileHover={{ y: -6 }}
+                className={`text-right rounded-2xl p-6 border transition-all group cursor-pointer flex flex-col justify-between ${
+                  isActive
+                    ? "bg-burgundy text-white border-burgundy shadow-xl"
+                    : "bg-white border-gold-200 hover:border-burgundy hover:shadow-card-hover"
+                }`}
               >
-                <div className="w-12 h-12 rounded-xl bg-gold-50 flex items-center justify-center text-burgundy mb-5 group-hover:scale-110 group-hover:bg-burgundy group-hover:text-gold transition-all duration-300">
-                  <IconComponent className="w-6 h-6" />
+                <div>
+                  <div
+                    className={`w-12 h-12 rounded-xl flex items-center justify-center mb-5 transition-all duration-300 ${
+                      isActive
+                        ? "bg-gold text-burgundy-950 scale-110"
+                        : "bg-gold-100 text-burgundy group-hover:scale-110 group-hover:bg-burgundy group-hover:text-gold"
+                    }`}
+                  >
+                    <IconComponent className="w-6 h-6" />
+                  </div>
+                  <h3
+                    className={`text-lg font-bold mb-2 ${
+                      isActive ? "text-gold" : "text-burgundy"
+                    }`}
+                  >
+                    {pillar.titleAr}
+                  </h3>
+                  <p
+                    className={`text-sm leading-relaxed ${
+                      isActive ? "text-stone-100" : "text-charcoal-muted"
+                    }`}
+                  >
+                    {pillar.descAr}
+                  </p>
                 </div>
-                <h3 className="text-lg font-bold text-burgundy mb-2">
-                  {pillar.titleAr}
-                </h3>
-                <p className="text-sm text-charcoal-muted leading-relaxed">
-                  {pillar.descAr}
-                </p>
-              </div>
+
+                <div
+                  className={`mt-4 pt-3 border-t text-xs font-bold ${
+                    isActive
+                      ? "border-white/20 text-gold-200"
+                      : "border-surface-border text-burgundy/80"
+                  }`}
+                >
+                  {isActive ? pillar.detailAr : "اضغط لمعرفة المزيد ←"}
+                </div>
+              </motion.button>
             );
           })}
         </div>
