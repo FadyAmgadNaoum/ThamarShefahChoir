@@ -4,7 +4,9 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    serverComponentsExternalPackages: ["pdf-parse", "mammoth", "@libsql/client"],
+  },
 };
 
 export default nextConfig;
-

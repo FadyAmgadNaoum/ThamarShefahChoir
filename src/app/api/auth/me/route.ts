@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import { getCurrentUser, setSessionCookie, clearSessionCookie } from "@/lib/auth/cookies";
 import { createSessionToken, SessionPayload } from "@/lib/auth/crypto";

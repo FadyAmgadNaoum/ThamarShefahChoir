@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import { getDb, schema } from "@/db";
 import { deriveWindowStatus } from "@/lib/attendance/time";
