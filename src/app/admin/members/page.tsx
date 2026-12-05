@@ -23,6 +23,8 @@ import {
   Check,
   X,
   Sparkles,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 
 interface MemberItem {
@@ -50,6 +52,11 @@ export default function AdminMembersPage() {
   const [editingRolesMember, setEditingRolesMember] = useState<MemberItem | null>(null);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
 
+  // Current user & Super Admin two-step delete confirmation state
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
   const fetchMembers = async () => {
     try {
       setLoading(true);
@@ -72,6 +79,15 @@ export default function AdminMembersPage() {
 
   useEffect(() => {
     fetchMembers();
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: any) => {
+        if (data?.user) {
+          setCurrentUserId(data.user.userId || null);
+          setIsSuperAdmin(Boolean(data.user.roles?.includes("SUPER_ADMIN")));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleUpdateStatus = async (userId: string, newStatus: "APPROVED" | "REJECTED") => {
@@ -147,6 +163,44 @@ export default function AdminMembersPage() {
       await fetchMembers();
     } catch {
       setFeedback({ type: "error", text: "حدث خطأ أثناء حفظ الرتب" });
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleDeleteClick = async (member: MemberItem) => {
+    // Step 1: First press shows warning notification alert and requires pressing remove again
+    if (confirmDeleteId !== member.id) {
+      setConfirmDeleteId(member.id);
+      setFeedback({
+        type: "error",
+        text: `⚠️ تنبيه: هل أنت متأكد من حذف «${member.fullName}» نهائياً؟ اضغط على زر «تأكيد الحذف» مرة أخرى لإتمام الحذف.`,
+      });
+      return;
+    }
+
+    // Step 2: Second press confirms and executes deletion
+    setActionLoading(member.id);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/admin/members?userId=${encodeURIComponent(member.id)}`, {
+        method: "DELETE",
+      });
+
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) {
+        setFeedback({ type: "error", text: data.error || "فشل حذف العضو" });
+        return;
+      }
+
+      setConfirmDeleteId(null);
+      setFeedback({
+        type: "success",
+        text: data.message || "تم حذف العضو نهائياً",
+      });
+      await fetchMembers();
+    } catch {
+      setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء الحذف" });
     } finally {
       setActionLoading(null);
     }
@@ -290,7 +344,7 @@ export default function AdminMembersPage() {
               placeholder="بحث بالاسم أو رقم الموبايل..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pr-10 pl-4 py-2.5 rounded-full border border-surface-border bg-white text-xs text-charcoal focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none transition-all shadow-sm"
+              className="w-full pr-11 pl-4 py-2.5 rounded-full border border-surface-border bg-white text-xs text-charcoal focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none transition-all shadow-sm"
             />
           </div>
         </div>
@@ -422,45 +476,85 @@ export default function AdminMembersPage() {
                   </div>
 
                   {/* Actions Bar */}
-                  <div className="pt-4 mt-4 border-t border-surface-border flex items-center gap-2">
-                    {isPending ? (
-                      <>
-                        <button
-                          onClick={() => handleUpdateStatus(member.id, "APPROVED")}
-                          disabled={isProcessing}
-                          className="flex-1 py-2 px-3 rounded-full text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>اعتماد</span>
-                        </button>
+                  <div className="pt-4 mt-4 border-t border-surface-border space-y-2.5">
+                    <div className="flex items-center gap-2">
+                      {isPending ? (
+                        <>
+                          <button
+                            onClick={() => handleUpdateStatus(member.id, "APPROVED")}
+                            disabled={isProcessing}
+                            className="flex-1 py-2 px-3 rounded-full text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>اعتماد</span>
+                          </button>
 
+                          <button
+                            onClick={() => handleUpdateStatus(member.id, "REJECTED")}
+                            disabled={isProcessing}
+                            className="py-2 px-3 rounded-full text-xs font-bold text-red-700 hover:bg-red-600 hover:text-white border border-red-200 transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                            <span>رفض</span>
+                          </button>
+                        </>
+                      ) : isApproved ? (
                         <button
                           onClick={() => handleUpdateStatus(member.id, "REJECTED")}
                           disabled={isProcessing}
-                          className="py-2 px-3 rounded-full text-xs font-bold text-red-700 hover:bg-red-50 border border-red-200 transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="flex-1 py-2 px-3 rounded-full text-xs font-bold text-charcoal hover:text-white hover:bg-red-600 border border-surface-border hover:border-red-600 transition-all flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <X className="w-3.5 h-3.5" />
-                          <span>رفض</span>
+                          <XCircle className="w-3.5 h-3.5 text-red-600 group-hover:text-white" />
+                          <span>إلغاء الاعتماد (رفض)</span>
                         </button>
-                      </>
-                    ) : isApproved ? (
-                      <button
-                        onClick={() => handleUpdateStatus(member.id, "REJECTED")}
-                        disabled={isProcessing}
-                        className="w-full py-2 px-3 rounded-full text-xs font-bold text-charcoal hover:text-red-700 hover:bg-red-50 border border-surface-border transition-all flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <XCircle className="w-3.5 h-3.5 text-red-600" />
-                        <span>إلغاء الاعتماد (رفض)</span>
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => handleUpdateStatus(member.id, "APPROVED")}
-                        disabled={isProcessing}
-                        className="w-full py-2 px-3 rounded-full text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 transition-all flex items-center justify-center gap-1 cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>إعادة الاعتماد</span>
-                      </button>
+                      ) : (
+                        <button
+                          onClick={() => handleUpdateStatus(member.id, "APPROVED")}
+                          disabled={isProcessing}
+                          className="flex-1 py-2 px-3 rounded-full text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-300 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>إعادة الاعتماد</span>
+                        </button>
+                      )}
+
+                      {/* Super Admin Delete Button */}
+                      {isSuperAdmin && member.id !== currentUserId && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteClick(member)}
+                          disabled={isProcessing}
+                          title="حذف العضو نهائياً"
+                          className={`py-2 px-3 rounded-full text-xs font-bold border transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 ${
+                            confirmDeleteId === member.id
+                              ? "bg-red-700 text-white border-red-700 hover:bg-red-800 shadow-sm"
+                              : "bg-red-50 text-red-700 border-red-200 hover:bg-red-600 hover:text-white hover:border-red-600"
+                          }`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{confirmDeleteId === member.id ? "تأكيد الحذف" : "حذف"}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Inline Warning Alert on First Click */}
+                    {isSuperAdmin && confirmDeleteId === member.id && (
+                      <div className="p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-[11px] font-bold flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5">
+                          <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                          <span>اضغط «تأكيد الحذف» مرة أخرى للحذف النهائي</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            setFeedback(null);
+                          }}
+                          className="px-2 py-0.5 rounded-lg bg-white border border-red-200 text-charcoal hover:bg-stone-100 text-[10px] cursor-pointer shrink-0"
+                        >
+                          إلغاء
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>

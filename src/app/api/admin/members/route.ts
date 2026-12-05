@@ -227,3 +227,92 @@ export async function PATCH(request: Request) {
     );
   }
 }
+
+/**
+ * DELETE /api/admin/members
+ * Permanently delete a choir member (SUPER_ADMIN only)
+ */
+export async function DELETE(request: Request) {
+  try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser || !currentUser.roles.includes("SUPER_ADMIN")) {
+      return NextResponse.json(
+        { error: "المشرف العام (SUPER_ADMIN) فقط يملك صلاحية حذف الأعضاء نهائياً" },
+        { status: 403 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    let userId = searchParams.get("userId");
+
+    if (!userId) {
+      try {
+        const body = (await request.json()) as { userId?: string };
+        userId = body.userId || null;
+      } catch {
+        // Ignore empty body
+      }
+    }
+
+    if (!userId) {
+      return NextResponse.json({ error: "معرف العضو مطلوب" }, { status: 400 });
+    }
+
+    if (userId === currentUser.userId) {
+      return NextResponse.json(
+        { error: "لا يمكنك حذف حسابك الشخصي" },
+        { status: 400 }
+      );
+    }
+
+    const db = await getDb();
+
+    const existing = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1);
+
+    if (existing.length === 0) {
+      return NextResponse.json({ error: "العضو غير موجود" }, { status: 404 });
+    }
+
+    const target = existing[0];
+
+    // Reassign any songs created by this user so ON DELETE RESTRICT doesn't block deletion
+    await db
+      .update(schema.songs)
+      .set({ createdById: currentUser.userId })
+      .where(eq(schema.songs.createdById, userId));
+
+    // Audit log before deletion
+    await db.insert(schema.auditLogs).values({
+      id: `aud_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      actorId: currentUser.userId,
+      action: "MEMBER_DELETED",
+      entity: "users",
+      entityId: userId,
+      oldValue: JSON.stringify({
+        fullName: target.fullName,
+        email: target.email,
+        phone: target.phone,
+        status: target.status,
+      }),
+      newValue: null,
+      reason: `حذف العضو نهائياً بواسطة المشرف العام ${currentUser.fullName}`,
+    });
+
+    await db.delete(schema.users).where(eq(schema.users.id, userId));
+
+    return NextResponse.json({
+      success: true,
+      message: `تم حذف العضو (${target.fullName}) من النظام نهائياً`,
+    });
+  } catch (err: unknown) {
+    console.error("Delete member error:", err);
+    return NextResponse.json(
+      { error: "حدث خطأ أثناء حذف العضو" },
+      { status: 500 }
+    );
+  }
+}
