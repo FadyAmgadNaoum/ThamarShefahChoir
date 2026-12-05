@@ -163,17 +163,18 @@ export default function NavbarApple({
   const navLinks = [
     { href: "/attendance", label: "البروفات والتقويم", icon: Calendar },
     { href: "/songs", label: "مكتبة الترانيم", icon: Music },
+    ...(currentUser ? [{ href: "/profile", label: "ملفي الشخصي", icon: User }] : []),
   ];
 
   return (
     <>
       {/* Floating Dynamic Island Capsule */}
-      <header className="fixed top-4 inset-x-0 mx-auto max-w-5xl z-50 px-3 sm:px-4 pointer-events-none">
+      <header className="fixed top-3 sm:top-4 inset-x-0 mx-auto max-w-6xl z-50 px-3 sm:px-4 pointer-events-none">
         <motion.div
           initial={{ y: -40, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: "spring", stiffness: 350, damping: 28 }}
-          className="pointer-events-auto apple-glass rounded-full px-3.5 sm:px-5 py-2 shadow-glass-elevated flex items-center justify-between gap-3 border border-surface-border/80"
+          className="pointer-events-auto apple-glass rounded-full px-4 sm:px-6 py-2.5 shadow-glass-elevated flex items-center justify-between gap-3 border border-surface-border/80"
         >
           {/* Left Group: Back Button + Logo & Identity */}
           <div className="flex items-center gap-2">
@@ -191,61 +192,53 @@ export default function NavbarApple({
             )}
 
             {/* Logo & Identity */}
-            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-              <div className="relative w-8 h-8 rounded-full overflow-hidden border border-gold shadow-xs group-hover:scale-105 transition-transform duration-300">
+            <Link href="/" className="flex items-center gap-3 group shrink-0">
+              <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-gold shadow-xs group-hover:scale-105 transition-transform duration-300">
                 <Image
                   src="/images/logo.jpg"
                   alt="شعار كورال ثمر شفاه"
                   fill
-                  sizes="32px"
+                  sizes="40px"
                   className="object-cover"
                   priority
                 />
               </div>
               <div className="hidden sm:block text-start">
-                <span className="font-display font-extrabold text-sm text-burgundy tracking-tight block leading-tight">
+                <span className="font-display font-extrabold text-sm sm:text-base text-burgundy tracking-tight block leading-tight">
                   كورال ثمر شفاه
                 </span>
-                <span className="text-[10px] text-charcoal-muted tracking-wide block font-medium">
+                <span className="text-[11px] text-charcoal-muted tracking-wide block font-medium">
                   سوهاج • منذ 2000
                 </span>
               </div>
             </Link>
           </div>
 
-          {/* Active Rehearsal Radar Island (Center Feature) */}
-          {activeRehearsal ? (
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50/80 border border-emerald-200/80 text-[11px] font-bold text-emerald-900 shadow-2xs"
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
-              </span>
-              <span className="truncate max-w-[200px]">
-                {activeRehearsal.title} • {activeRehearsal.locationName}
-              </span>
-            </motion.div>
-          ) : (
-            /* Primary Navigation Pills */
-            <nav className="hidden md:flex items-center gap-1.5 text-xs font-bold text-charcoal-muted">
-              {navLinks.map((link) => {
-                const Icon = link.icon;
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="px-3 py-1.5 rounded-full hover:text-burgundy hover:bg-surface-canvas transition-colors flex items-center gap-1.5"
-                  >
-                    <Icon className="w-3.5 h-3.5 text-gold" />
-                    <span>{link.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
+          {/* Primary Navigation Pills (Always visible on desktop, with live dot on Attendance when rehearsal is OPEN) */}
+          <nav className="hidden lg:flex items-center gap-1.5 text-sm font-bold text-charcoal-muted">
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const showLiveDot =
+                link.href === "/attendance" && activeRehearsal?.windowStatus === "OPEN";
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="group px-3.5 py-2 rounded-full bg-stone-50 text-charcoal hover:bg-burgundy hover:text-white border border-transparent hover:border-burgundy hover:shadow-sm transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                >
+                  {showLiveDot ? (
+                    <span className="relative flex h-2.5 w-2.5 shrink-0">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                    </span>
+                  ) : (
+                    <Icon className="w-4 h-4 text-gold-700 group-hover:text-gold transition-colors" />
+                  )}
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
 
           {/* Right Action Hub: Unified Profile Hub */}
           <div className="flex items-center gap-2">
@@ -256,9 +249,9 @@ export default function NavbarApple({
                 <button
                   type="button"
                   onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-                  className="apple-glass rounded-full ps-2 pe-3 py-1 flex items-center gap-2 border border-gold-300/80 hover:border-gold transition-all duration-200 cursor-pointer shadow-2xs group hover:bg-surface-canvas/80"
+                  className="bg-white rounded-full ps-2.5 pe-3.5 py-1.5 flex items-center gap-2.5 border border-gold-300 hover:border-burgundy hover:bg-gold-100 hover:shadow-card transition-all duration-200 cursor-pointer shadow-2xs group"
                 >
-                  <div className="w-6 h-6 rounded-full bg-burgundy text-white flex items-center justify-center text-[11px] font-extrabold border border-gold shadow-2xs overflow-hidden shrink-0">
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-burgundy text-white flex items-center justify-center text-xs font-extrabold border border-gold shadow-2xs overflow-hidden shrink-0">
                     {currentUser.profilePhotoUrl ? (
                       <img
                         src={currentUser.profilePhotoUrl}
@@ -269,7 +262,7 @@ export default function NavbarApple({
                       currentUser.fullName.trim().charAt(0)
                     )}
                   </div>
-                  <span className="text-xs font-extrabold text-charcoal group-hover:text-burgundy transition-colors hidden sm:inline">
+                  <span className="text-xs sm:text-sm font-extrabold text-charcoal group-hover:text-burgundy transition-colors hidden sm:inline">
                     {currentUser.fullName.split(" ")[0]}
                   </span>
                   {isAdmin && (
@@ -292,7 +285,7 @@ export default function NavbarApple({
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 8, scale: 0.96 }}
                       transition={{ duration: 0.16 }}
-                      className="absolute top-full end-0 mt-2.5 w-80 sm:w-88 rounded-3xl apple-glass shadow-glass-elevated border border-gold-300/80 bg-surface-canvas/98 backdrop-blur-2xl p-4 text-start z-50 overflow-hidden"
+                      className="absolute top-full end-0 mt-2.5 w-[calc(100vw-1.5rem)] max-w-sm sm:w-96 max-h-[82vh] overflow-y-auto rounded-3xl apple-glass shadow-glass-elevated border border-gold-300/80 bg-surface-canvas/98 backdrop-blur-2xl p-4 sm:p-5 text-start z-50"
                     >
                       {/* Member Info Card Header */}
                       <div className="p-3 rounded-2xl bg-gradient-to-r from-gold-50/80 to-surface-card border border-gold-200/80 mb-3 flex items-center justify-between">
@@ -327,231 +320,203 @@ export default function NavbarApple({
                         </div>
                       </div>
 
-                      {/* Section 1: Member Portals */}
+                      {/* Section 1: All Member Portals */}
                       <div className="mb-3">
-                        <div className="text-[10px] font-extrabold text-charcoal-muted uppercase px-2 mb-1.5 tracking-wider">
-                          خدمات وبوابات المرنم
+                        <div className="text-[11px] font-extrabold text-charcoal-muted uppercase px-2 mb-2 tracking-wider">
+                          بوابات وخدمات المرنم
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5">
+                        <div className="grid grid-cols-2 gap-2">
                           <Link
                             href="/profile"
                             onClick={() => setProfileMenuOpen(false)}
-                            className="col-span-2 p-2 rounded-xl bg-gold-50/70 hover:bg-gold-100/80 transition-all flex items-center gap-2 text-xs font-extrabold text-burgundy border border-gold-200/80"
+                            className="group p-2.5 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                           >
-                            <User className="w-4 h-4 text-burgundy shrink-0" />
-                            <span className="truncate">ملفي الشخصي وبياناتي</span>
+                            <User className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                            <span className="truncate">ملفي الشخصي</span>
                           </Link>
 
                           <Link
                             href="/attendance"
                             onClick={() => setProfileMenuOpen(false)}
-                            className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy border border-transparent hover:border-surface-border"
+                            className="group p-2.5 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                           >
-                            <Calendar className="w-4 h-4 text-gold shrink-0" />
+                            <Calendar className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
                             <span className="truncate">حضور البروفات</span>
                           </Link>
 
                           <Link
                             href="/songs"
                             onClick={() => setProfileMenuOpen(false)}
-                            className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy border border-transparent hover:border-surface-border"
+                            className="group p-2.5 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                           >
-                            <Music className="w-4 h-4 text-gold shrink-0" />
-                            <span className="truncate">أرشيف الترانيم</span>
+                            <Music className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                            <span className="truncate">مكتبة الترانيم</span>
                           </Link>
 
                           <Link
                             href="/points"
                             onClick={() => setProfileMenuOpen(false)}
-                            className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy border border-transparent hover:border-surface-border"
+                            className="group p-2.5 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                           >
-                            <Award className="w-4 h-4 text-gold shrink-0" />
+                            <Award className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
                             <span className="truncate">محفظة النقاط</span>
                           </Link>
 
                           <Link
                             href="/excuses"
                             onClick={() => setProfileMenuOpen(false)}
-                            className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy border border-transparent hover:border-surface-border"
+                            className="group p-2.5 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                           >
-                            <FileText className="w-4 h-4 text-gold shrink-0" />
+                            <FileText className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
                             <span className="truncate">تقديم الأعذار</span>
                           </Link>
 
                           <Link
                             href="/subscriptions"
                             onClick={() => setProfileMenuOpen(false)}
-                            className="col-span-2 p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy border border-transparent hover:border-surface-border"
+                            className="group p-2.5 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                           >
-                            <CreditCard className="w-4 h-4 text-gold shrink-0" />
-                            <span className="truncate">كشف حساب الاشتراكات والمدفوعات</span>
+                            <CreditCard className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                            <span className="truncate">الاشتراكات</span>
                           </Link>
                         </div>
                       </div>
 
-                      {/* Section 2: Choir Administration Hub (For Admins & Managers) */}
+                      {/* Section 2: Choir Administration Hub (Compact 2-Column Grid) */}
                       {(isAdmin || isFinance) && (
-                        <div className="pt-2.5 border-t border-surface-border mb-3">
-                          <div className="text-[10px] font-extrabold text-burgundy uppercase px-2 mb-1.5 tracking-wider flex items-center justify-between">
+                        <div className="pt-3 border-t border-surface-border mb-3">
+                          <div className="text-[11px] font-extrabold text-burgundy uppercase px-2 mb-2 tracking-wider flex items-center justify-between">
                             <span>لوحة إدارة الكورال</span>
-                            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-gold-100 text-burgundy font-bold border border-gold-300">
-                              صلاحيات خاصة
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-gold-100 text-burgundy font-bold border border-gold-300">
+                              {isSuperAdmin ? "مشرف عام" : "صلاحيات خاصة"}
                             </span>
                           </div>
 
-                          <div className="space-y-1">
-                            {/* Prominent Song & Media Upload Desk */}
+                          <div className="grid grid-cols-2 gap-1.5">
                             {isAdmin && (
                               <Link
                                 href="/admin/songs"
                                 onClick={() => setProfileMenuOpen(false)}
-                                className="p-2 rounded-xl bg-gold-100/60 hover:bg-gold-100 transition-all flex items-center justify-between text-xs font-extrabold text-burgundy border border-gold-300/80 shadow-2xs group"
+                                className="group col-span-2 p-2.5 rounded-xl bg-gold-100 hover:bg-burgundy transition-all flex items-center justify-between text-xs font-extrabold text-burgundy hover:text-white border border-gold-300 hover:border-burgundy"
                               >
                                 <div className="flex items-center gap-2">
-                                  <Music className="w-4 h-4 text-burgundy shrink-0 group-hover:scale-110 transition-transform" />
+                                  <Music className="w-4 h-4 text-burgundy group-hover:text-gold shrink-0" />
                                   <span>رفع وإدارة الترانيم والنوت</span>
                                 </div>
-                                <span className="text-[10px] bg-burgundy text-white px-2 py-0.5 rounded-full">
-                                  جديد 🎵
+                                <span className="text-[10px] bg-burgundy group-hover:bg-gold text-white group-hover:text-burgundy-950 px-2 py-0.5 rounded-full font-bold">
+                                  الترانيم
                                 </span>
                               </Link>
                             )}
 
-                            {/* Choir Profile CMS Editor */}
-                            {isAdmin && (
-                              <Link
-                                href="/admin/profile"
-                                onClick={() => setProfileMenuOpen(false)}
-                                className="p-2 rounded-xl bg-gold-50/80 hover:bg-gold-100 transition-all flex items-center justify-between text-xs font-extrabold text-burgundy border border-gold-200"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <Sparkles className="w-4 h-4 text-burgundy shrink-0" />
-                                  <span>تعديل صفحة الكورال (CMS)</span>
-                                </div>
-                                <span className="text-[9px] bg-gold text-burgundy-950 font-bold px-1.5 py-0.5 rounded-full">
-                                  CMS
-                                </span>
-                              </Link>
-                            )}
-
-                            {/* Analytics & Reports Hub */}
-                            {isAdmin && (
-                              <Link
-                                href="/admin/reports"
-                                onClick={() => setProfileMenuOpen(false)}
-                                className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center justify-between text-xs font-bold text-charcoal hover:text-burgundy"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <BarChart3 className="w-4 h-4 text-gold shrink-0" />
-                                  <span>لوحة التقارير ومؤشرات الأداء</span>
-                                </div>
-                                <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full font-bold">
-                                  KPIs
-                                </span>
-                              </Link>
-                            )}
-
-                            {/* Smart AI Ingestion & Scheduling Hub */}
-                            {isAdmin && (
-                              <Link
-                                href="/admin/import"
-                                onClick={() => setProfileMenuOpen(false)}
-                                className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center justify-between text-xs font-bold text-charcoal hover:text-burgundy"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <Sparkles className="w-4 h-4 text-[#DCA40C] shrink-0" />
-                                  <span>المعالجة والجدولة الذكية (AI)</span>
-                                </div>
-                                <span className="text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded-full font-bold">
-                                  AI ✨
-                                </span>
-                              </Link>
-                            )}
-
-                            {/* Super Admin Audit Trail */}
                             {isSuperAdmin && (
                               <Link
                                 href="/admin/super/audit"
                                 onClick={() => setProfileMenuOpen(false)}
-                                className="p-2 rounded-xl bg-rose-50/70 hover:bg-rose-100/80 transition-all flex items-center justify-between text-xs font-bold text-rose-900 border border-rose-200 shadow-2xs"
+                                className="group col-span-2 p-2.5 rounded-xl bg-rose-50 hover:bg-rose-700 transition-all flex items-center justify-between text-xs font-bold text-rose-900 hover:text-white border border-rose-200 hover:border-rose-700"
                               >
                                 <div className="flex items-center gap-2">
-                                  <ShieldAlert className="w-4 h-4 text-rose-700 shrink-0" />
+                                  <ShieldAlert className="w-4 h-4 text-rose-700 group-hover:text-white shrink-0" />
                                   <span>سجل التدقيق الأمني (Audit)</span>
                                 </div>
-                                <span className="text-[9px] bg-rose-700 text-white px-1.5 py-0.5 rounded-full font-extrabold">
+                                <span className="text-[10px] bg-rose-700 group-hover:bg-white text-white group-hover:text-rose-800 px-2 py-0.5 rounded-full font-extrabold">
                                   SUPER
                                 </span>
                               </Link>
                             )}
 
-                            {/* Finance Desk */}
                             {isFinance && (
                               <Link
                                 href="/finance"
                                 onClick={() => setProfileMenuOpen(false)}
-                                className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy"
+                                className="group col-span-2 p-2.5 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                               >
-                                <Receipt className="w-4 h-4 text-gold shrink-0" />
-                                <span>دفتر الاشتراكات والتحصيل المالي</span>
+                                <Receipt className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                <span className="truncate">دفتر الاشتراكات والتحصيل المالي</span>
                               </Link>
                             )}
 
-                            {/* Rehearsal Scheduling */}
                             {isAdmin && (
                               <>
                                 <Link
                                   href="/admin/rehearsals"
                                   onClick={() => setProfileMenuOpen(false)}
-                                  className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy"
+                                  className="group p-2 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                                 >
-                                  <Shield className="w-4 h-4 text-gold shrink-0" />
-                                  <span>جدولة البروفات والحضور</span>
+                                  <Shield className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                  <span className="truncate">جدولة البروفات</span>
                                 </Link>
 
                                 <Link
                                   href="/admin/excuses"
                                   onClick={() => setProfileMenuOpen(false)}
-                                  className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy"
+                                  className="group p-2 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                                 >
-                                  <FileText className="w-4 h-4 text-gold shrink-0" />
-                                  <span>صندوق مراجعة الأعذار</span>
-                                </Link>
-
-                                <Link
-                                  href="/admin/rules"
-                                  onClick={() => setProfileMenuOpen(false)}
-                                  className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy"
-                                >
-                                  <Settings className="w-4 h-4 text-gold shrink-0" />
-                                  <span>قواعد ولائحة النقاط</span>
-                                </Link>
-
-                                <Link
-                                  href="/admin/adjustments"
-                                  onClick={() => setProfileMenuOpen(false)}
-                                  className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy"
-                                >
-                                  <Award className="w-4 h-4 text-gold shrink-0" />
-                                  <span>التسويات اليدوية والمكافآت</span>
+                                  <FileText className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                  <span className="truncate">مراجعة الأعذار</span>
                                 </Link>
 
                                 <Link
                                   href="/admin/members"
                                   onClick={() => setProfileMenuOpen(false)}
-                                  className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy"
+                                  className="group p-2 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                                 >
-                                  <Users className="w-4 h-4 text-gold shrink-0" />
-                                  <span>شؤون ورتب المرنمين</span>
+                                  <Users className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                  <span className="truncate">شؤون المرنمين</span>
+                                </Link>
+
+                                <Link
+                                  href="/admin/reports"
+                                  onClick={() => setProfileMenuOpen(false)}
+                                  className="group p-2 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
+                                >
+                                  <BarChart3 className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                  <span className="truncate">التقارير والأداء</span>
+                                </Link>
+
+                                <Link
+                                  href="/admin/rules"
+                                  onClick={() => setProfileMenuOpen(false)}
+                                  className="group p-2 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
+                                >
+                                  <Settings className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                  <span className="truncate">قواعد النقاط</span>
+                                </Link>
+
+                                <Link
+                                  href="/admin/adjustments"
+                                  onClick={() => setProfileMenuOpen(false)}
+                                  className="group p-2 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
+                                >
+                                  <Award className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                  <span className="truncate">التسويات والمكافآت</span>
                                 </Link>
 
                                 <Link
                                   href="/admin/quarters"
                                   onClick={() => setProfileMenuOpen(false)}
-                                  className="p-2 rounded-xl hover:bg-surface-card transition-all flex items-center gap-2 text-xs font-bold text-charcoal hover:text-burgundy"
+                                  className="group p-2 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
                                 >
-                                  <Layers className="w-4 h-4 text-gold shrink-0" />
-                                  <span>دورات وربعيات الخدمة</span>
+                                  <Layers className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                  <span className="truncate">دورات الخدمة</span>
+                                </Link>
+
+                                <Link
+                                  href="/admin/profile"
+                                  onClick={() => setProfileMenuOpen(false)}
+                                  className="group p-2 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
+                                >
+                                  <Sparkles className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                  <span className="truncate">صفحة الكورال (CMS)</span>
+                                </Link>
+
+                                <Link
+                                  href="/admin/import"
+                                  onClick={() => setProfileMenuOpen(false)}
+                                  className="group col-span-2 p-2 rounded-xl bg-stone-50 hover:bg-burgundy text-charcoal hover:text-white transition-all flex items-center gap-2 text-xs font-bold border border-surface-border hover:border-burgundy"
+                                >
+                                  <Sparkles className="w-4 h-4 text-gold-700 group-hover:text-gold shrink-0" />
+                                  <span className="truncate">المعالجة والجدولة الذكية (AI)</span>
                                 </Link>
                               </>
                             )}
@@ -564,7 +529,7 @@ export default function NavbarApple({
                         <button
                           type="button"
                           onClick={handleLogout}
-                          className="w-full p-2 rounded-xl hover:bg-red-50 text-red-600 transition-colors flex items-center justify-center gap-2 text-xs font-bold cursor-pointer"
+                          className="w-full p-2.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-700 hover:text-white border border-red-200 hover:border-red-600 transition-all flex items-center justify-center gap-2 text-xs font-bold cursor-pointer"
                         >
                           <LogOut className="w-3.5 h-3.5" />
                           <span>تسجيل الخروج</span>
@@ -589,7 +554,7 @@ export default function NavbarApple({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-full hover:bg-surface-canvas text-charcoal cursor-pointer"
+              className="lg:hidden p-2 rounded-full hover:bg-gold-100 text-charcoal cursor-pointer"
               aria-label="Toggle Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5 text-burgundy" /> : <Menu className="w-5 h-5" />}
@@ -605,7 +570,7 @@ export default function NavbarApple({
             initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
             animate={{ opacity: 1, backdropFilter: "blur(20px)" }}
             exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
-            className="fixed inset-0 z-40 bg-surface-canvas/95 md:hidden flex flex-col justify-start px-6 pt-24 pb-12 overflow-y-auto"
+            className="fixed inset-0 z-40 bg-surface-canvas lg:hidden flex flex-col justify-start px-6 pt-24 pb-12 overflow-y-auto"
           >
             <div className="space-y-4 max-w-sm mx-auto w-full text-center">
               {/* Member Brief in Mobile Drawer */}

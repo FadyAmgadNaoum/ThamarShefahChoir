@@ -127,7 +127,7 @@ export default function RegisterPage() {
                   placeholder="مثال: كيرلس ميخائيل جرجس"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  className="w-full pr-10 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none"
+                  className="w-full pr-11 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none"
                 />
               </div>
             </div>
@@ -148,7 +148,7 @@ export default function RegisterPage() {
                     placeholder="01012345678"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full pr-10 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none text-left"
+                    className="w-full pr-11 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none text-left"
                     dir="ltr"
                   />
                 </div>
@@ -168,7 +168,7 @@ export default function RegisterPage() {
                     placeholder="name@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full pr-10 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none text-left"
+                    className="w-full pr-11 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none text-left"
                     dir="ltr"
                   />
                 </div>
@@ -235,7 +235,7 @@ export default function RegisterPage() {
                     placeholder="••••••••"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    className="w-full pr-10 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none"
+                    className="w-full pr-11 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none"
                   />
                 </div>
               </div>
@@ -254,7 +254,7 @@ export default function RegisterPage() {
                     placeholder="••••••••"
                     value={formData.confirmPassword}
                     onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                    className="w-full pr-10 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none"
+                    className="w-full pr-11 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none"
                   />
                 </div>
               </div>

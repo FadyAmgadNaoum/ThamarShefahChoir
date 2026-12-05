@@ -127,7 +127,7 @@ export default function LoginPage() {
                   placeholder="name@example.com أو 01012345678"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className="w-full pr-10 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none text-left"
+                  className="w-full pr-11 pl-4 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none text-left"
                   dir="ltr"
                 />
               </div>
@@ -148,7 +148,7 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pr-10 pl-10 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none"
+                  className="w-full pr-11 pl-11 py-3 rounded-xl border border-surface-border bg-surface-canvas/50 text-sm text-charcoal focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 transition-all outline-none"
                 />
                 <button
                   type="button"
@@ -191,14 +191,14 @@ export default function LoginPage() {
               <span>حسابات تجريبية سريعة لاستعراض الصلاحيات:</span>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {demoAccounts.map((acc) => (
                 <div
                   key={acc.email}
-                  className="p-3 rounded-2xl bg-gold-50/50 border border-gold-200/80 text-right space-y-1.5"
+                  className="p-3.5 rounded-2xl bg-gold-50/60 hover:bg-gold-50 border border-gold-200/80 hover:border-gold-300 hover:shadow-card transition-all text-right space-y-2"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${acc.badgeClass}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${acc.badgeClass}`}>
                       {acc.roleLabel}
                     </span>
                     <button
@@ -209,15 +209,15 @@ export default function LoginPage() {
                         setPassword(acc.password);
                         performLogin(acc.email, acc.password);
                       }}
-                      className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-burgundy text-white hover:bg-burgundy-hover transition-colors cursor-pointer disabled:opacity-50"
+                      className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-burgundy text-white hover:bg-burgundy-hover hover:shadow-burgundy transition-all cursor-pointer disabled:opacity-50"
                     >
                       دخول مباشر
                     </button>
                   </div>
-                  <p className="font-mono text-[10px] text-charcoal" dir="ltr">
+                  <p className="font-mono text-xs text-charcoal break-all" dir="ltr">
                     {acc.email} / {acc.password}
                   </p>
-                  <p className="text-[10px] text-charcoal-muted leading-relaxed">
+                  <p className="text-xs text-charcoal-muted leading-relaxed">
                     {acc.permissions}
                   </p>
                 </div>

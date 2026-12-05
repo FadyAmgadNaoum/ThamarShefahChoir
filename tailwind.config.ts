@@ -11,6 +11,8 @@ const config: Config = {
       colors: {
         burgundy: {
           DEFAULT: "#640810",
+          hover: "#4A070D",
+          dark: "#4A070D",
           50: "#FAF0F1",
           100: "#F5DFE2",
           200: "#EBBDC3",
@@ -45,7 +47,7 @@ const config: Config = {
         charcoal: {
           DEFAULT: "#1C1917",
           900: "#0A0A0A", // Text from logo
-          muted: "#78716C",
+          muted: "#57534E",
         },
       },
       fontFamily: {
