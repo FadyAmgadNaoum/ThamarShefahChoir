@@ -5,8 +5,6 @@ import { eq } from "drizzle-orm";
 import { getCurrentUser } from "@/lib/auth/cookies";
 import { defaultChoirProfile, ChoirProfileData } from "@/data/choir-profile";
 
-export const runtime = "edge";
-
 export async function GET() {
   try {
     const session = await getCurrentUser();

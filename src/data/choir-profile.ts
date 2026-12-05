@@ -13,7 +13,7 @@ export interface GalleryItem {
   id: string;
   titleAr: string;
   titleEn: string;
-  category: "cantatas" | "rehearsals" | "liturgy" | "fellowship";
+  category: string;
   categoryAr: string;
   imageUrl: string;
   date: string;

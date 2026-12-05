@@ -13,12 +13,32 @@ export default function ChoirGallery({ gallery }: ChoirGalleryProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
 
-  const categories = [
+  const defaultCategories = [
     { key: "all", labelAr: "الكل" },
     { key: "cantatas", labelAr: "كنتاتات وحفلات" },
     { key: "rehearsals", labelAr: "بروفات وتحضير" },
     { key: "liturgy", labelAr: "صلوات وطقوس" },
     { key: "fellowship", labelAr: "لقاءات وخدمة" },
+  ];
+
+  // Dynamically include any custom event folders created in CMS
+  const customCategoriesMap = new Map<string, string>();
+  for (const item of gallery) {
+    if (
+      item.category &&
+      item.categoryAr &&
+      !defaultCategories.some((d) => d.key === item.category)
+    ) {
+      customCategoriesMap.set(item.category, item.categoryAr);
+    }
+  }
+
+  const categories = [
+    ...defaultCategories,
+    ...Array.from(customCategoriesMap.entries()).map(([key, labelAr]) => ({
+      key,
+      labelAr,
+    })),
   ];
 
   const filteredItems = selectedCategory === "all"
@@ -74,7 +94,7 @@ export default function ChoirGallery({ gallery }: ChoirGalleryProps) {
               className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
                 selectedCategory === cat.key
                   ? "bg-burgundy text-gold shadow-md shadow-burgundy/20 scale-105"
-                  : "bg-white text-charcoal border border-surface-border/80 hover:bg-gold-50/50"
+                  : "bg-white text-charcoal border border-surface-border/80 hover:bg-gold-100 hover:text-burgundy hover:border-gold-300"
               }`}
             >
               {cat.labelAr}
@@ -152,7 +172,7 @@ export default function ChoirGallery({ gallery }: ChoirGalleryProps) {
           <button
             onClick={closeLightbox}
             aria-label="Close photo preview"
-            className="absolute top-6 end-6 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-50"
+            className="absolute top-6 end-6 p-2.5 rounded-full bg-stone-800 hover:bg-burgundy text-white transition-colors z-50"
           >
             <X className="w-6 h-6" />
           </button>
@@ -161,7 +181,7 @@ export default function ChoirGallery({ gallery }: ChoirGalleryProps) {
           <button
             onClick={prevPhoto}
             aria-label="Previous photo"
-            className="absolute start-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-50"
+            className="absolute start-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-stone-800 hover:bg-burgundy text-white transition-colors z-50"
           >
             <ChevronRight className="w-6 h-6" />
           </button>
@@ -169,7 +189,7 @@ export default function ChoirGallery({ gallery }: ChoirGalleryProps) {
           <button
             onClick={nextPhoto}
             aria-label="Next photo"
-            className="absolute end-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-50"
+            className="absolute end-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-stone-800 hover:bg-burgundy text-white transition-colors z-50"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>

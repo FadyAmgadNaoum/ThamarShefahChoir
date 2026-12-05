@@ -4,8 +4,6 @@ import { siteSettings } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { defaultChoirProfile, ChoirProfileData } from "@/data/choir-profile";
 
-export const runtime = "edge";
-
 export async function GET() {
   try {
     const db = await getDb();

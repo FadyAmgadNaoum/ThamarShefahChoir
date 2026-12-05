@@ -23,6 +23,7 @@ import {
   Phone,
   Mail,
   MapPin,
+  X,
 } from "lucide-react";
 import { ChoirProfileData, defaultChoirProfile, MilestoneItem, GalleryItem } from "@/data/choir-profile";
 
@@ -40,6 +41,38 @@ export default function AdminProfileEditorPage() {
   // Gallery Form State (for adding/editing)
   const [editingPhoto, setEditingPhoto] = useState<GalleryItem | null>(null);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
+  const [photoInputMode, setPhotoInputMode] = useState<"upload" | "url">("upload");
+  const [uploadingGalleryPhoto, setUploadingGalleryPhoto] = useState(false);
+  const [photoModalError, setPhotoModalError] = useState<string | null>(null);
+  const [isCreatingNewFolder, setIsCreatingNewFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState("");
+  const [galleryFolderFilter, setGalleryFolderFilter] = useState<string>("all");
+
+  const defaultGalleryFolders = [
+    { key: "cantatas", label: "🎵 كنتاتات وحفلات", plainLabel: "كنتاتات وحفلات" },
+    { key: "rehearsals", label: "🎤 بروفات وتحضير", plainLabel: "بروفات وتحضير" },
+    { key: "liturgy", label: "⛪ صلوات وطقوس", plainLabel: "صلوات وطقوس" },
+    { key: "fellowship", label: "🤝 لقاءات وخدمة", plainLabel: "لقاءات وخدمة" },
+  ];
+
+  const customGalleryFolders = Array.from(
+    new Map(
+      profile.gallery
+        .filter(
+          (p) =>
+            p.category &&
+            p.categoryAr &&
+            !defaultGalleryFolders.some((d) => d.key === p.category)
+        )
+        .map((p) => [p.category, p.categoryAr])
+    ).entries()
+  ).map(([key, plainLabel]) => ({
+    key,
+    label: `📁 ${plainLabel}`,
+    plainLabel,
+  }));
+
+  const allGalleryFolders = [...defaultGalleryFolders, ...customGalleryFolders];
 
   useEffect(() => {
     fetchProfile();
@@ -180,13 +213,17 @@ export default function AdminProfileEditorPage() {
 
   // Gallery Actions
   const openAddPhoto = () => {
+    setPhotoModalError(null);
+    setPhotoInputMode("upload");
+    setIsCreatingNewFolder(false);
+    setNewFolderName("");
     setEditingPhoto({
       id: `g_${Date.now()}`,
       titleAr: "",
       titleEn: "",
       category: "cantatas",
       categoryAr: "كنتاتات وحفلات",
-      imageUrl: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80",
+      imageUrl: "",
       date: new Date().getFullYear().toString(),
       captionAr: "",
       captionEn: "",
@@ -194,22 +231,81 @@ export default function AdminProfileEditorPage() {
     setIsPhotoModalOpen(true);
   };
 
+  const openEditPhoto = (photo: GalleryItem) => {
+    setPhotoModalError(null);
+    setPhotoInputMode("url");
+    setIsCreatingNewFolder(false);
+    setNewFolderName("");
+    setEditingPhoto({ ...photo });
+    setIsPhotoModalOpen(true);
+  };
+
+  const handleGalleryFileUpload = async (file: File) => {
+    setPhotoModalError(null);
+    setUploadingGalleryPhoto(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("category", "sheet");
+
+      const res = await fetch("/api/storage/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        setPhotoModalError(data.error || "فشل رفع الصورة من الجهاز");
+        return;
+      }
+      setEditingPhoto((prev) => (prev ? { ...prev, imageUrl: data.url! } : prev));
+    } catch {
+      setPhotoModalError("حدث خطأ أثناء رفع الصورة");
+    } finally {
+      setUploadingGalleryPhoto(false);
+    }
+  };
+
   const savePhoto = () => {
-    if (!editingPhoto || !editingPhoto.titleAr || !editingPhoto.imageUrl) {
-      alert("يرجى ملء عنوان الصورة ورابطها");
+    setPhotoModalError(null);
+    if (!editingPhoto || !editingPhoto.imageUrl.trim()) {
+      setPhotoModalError("يرجى رفع صورة من جهازك أو إدخال رابط صورة صالح");
+      return;
+    }
+    if (!editingPhoto.titleAr.trim()) {
+      setPhotoModalError("يرجى كتابة عنوان الصورة قبل الحفظ");
       return;
     }
 
-    // Set Arabic category label based on key
-    const catMap: Record<string, string> = {
-      cantatas: "كنتاتات وحفلات",
-      rehearsals: "بروفات وتحضير",
-      liturgy: "صلوات وطقوس",
-      fellowship: "لقاءات وخدمة",
-    };
-    const finalPhoto = {
+    let finalCategory = editingPhoto.category;
+    let finalCategoryAr = editingPhoto.categoryAr;
+
+    if (isCreatingNewFolder) {
+      const trimmedFolder = newFolderName.trim();
+      if (!trimmedFolder) {
+        setPhotoModalError("يرجى كتابة اسم مجلد الفعالية الجديد");
+        return;
+      }
+      const existingMatch = allGalleryFolders.find(
+        (f) => f.plainLabel === trimmedFolder
+      );
+      if (existingMatch) {
+        finalCategory = existingMatch.key;
+        finalCategoryAr = existingMatch.plainLabel;
+      } else {
+        finalCategory = `event_${Date.now()}`;
+        finalCategoryAr = trimmedFolder;
+      }
+    } else {
+      const matched = allGalleryFolders.find((f) => f.key === finalCategory);
+      finalCategoryAr = matched?.plainLabel || finalCategoryAr || "عام";
+    }
+
+    const finalPhoto: GalleryItem = {
       ...editingPhoto,
-      categoryAr: catMap[editingPhoto.category] || "عام",
+      titleAr: editingPhoto.titleAr.trim(),
+      imageUrl: editingPhoto.imageUrl.trim(),
+      category: finalCategory,
+      categoryAr: finalCategoryAr,
     };
 
     setProfile((prev) => {
@@ -222,7 +318,7 @@ export default function AdminProfileEditorPage() {
 
     setIsPhotoModalOpen(false);
     setEditingPhoto(null);
-    showToast("تم تحديث الصورة في المعرض (اضغط حفظ لاعتمادها)", "success");
+    showToast("تم حفظ الصورة في المعرض (اضغط حفظ التعديلات بالأعلى للاعتماد النهائي)", "success");
   };
 
   const deletePhoto = (id: string) => {
@@ -267,7 +363,7 @@ export default function AdminProfileEditorPage() {
       )}
 
       {/* Top Action Header Bar */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-surface-border/80 px-4 sm:px-8 py-4">
+      <header className="sticky top-24 z-30 bg-white border-b border-surface-border/80 px-4 sm:px-8 py-4 mt-24">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
@@ -579,9 +675,43 @@ export default function AdminProfileEditorPage() {
               </button>
             </div>
 
+            {/* Folder Filter Strip */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setGalleryFolderFilter("all")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                  galleryFolderFilter === "all"
+                    ? "bg-burgundy text-white border-burgundy"
+                    : "bg-white text-charcoal border-surface-border hover:bg-gold-100"
+                }`}
+              >
+                📁 الكل ({profile.gallery.length})
+              </button>
+              {allGalleryFolders.map((folder) => {
+                const count = profile.gallery.filter((p) => p.category === folder.key).length;
+                return (
+                  <button
+                    key={folder.key}
+                    type="button"
+                    onClick={() => setGalleryFolderFilter(folder.key)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                      galleryFolderFilter === folder.key
+                        ? "bg-burgundy text-white border-burgundy"
+                        : "bg-white text-charcoal border-surface-border hover:bg-gold-100"
+                    }`}
+                  >
+                    {folder.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Photos Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-              {profile.gallery.map((photo) => (
+              {profile.gallery
+                .filter((p) => galleryFolderFilter === "all" || p.category === galleryFolderFilter)
+                .map((photo) => (
                 <div
                   key={photo.id}
                   className="bg-white rounded-2xl overflow-hidden border border-surface-border/80 shadow-sm flex flex-col justify-between"
@@ -611,8 +741,17 @@ export default function AdminProfileEditorPage() {
 
                     <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-end gap-2">
                       <button
+                        type="button"
+                        onClick={() => openEditPhoto(photo)}
+                        className="px-2.5 py-1.5 rounded-lg bg-gold-50 hover:bg-burgundy text-burgundy hover:text-white transition-colors text-xs flex items-center gap-1 font-bold cursor-pointer"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                        <span>تعديل</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => deletePhoto(photo.id)}
-                        className="p-1.5 rounded-lg hover:bg-red-50 text-red-600 transition-colors text-xs flex items-center gap-1 font-bold"
+                        className="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white transition-colors text-xs flex items-center gap-1 font-bold cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>حذف</span>
@@ -795,86 +934,257 @@ export default function AdminProfileEditorPage() {
         </div>
       )}
 
-      {/* Modal: Add Photo */}
+      {/* Modal: Detailed Add / Edit Gallery Photo */}
       {isPhotoModalOpen && editingPhoto && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <h3 className="text-lg font-bold text-burgundy">إضافة صورة إلى المعرض</h3>
-
-            <div>
-              <label className="block text-xs font-bold text-charcoal mb-1">رابط الصورة (Image URL)</label>
-              <input
-                type="text"
-                value={editingPhoto.imageUrl}
-                onChange={(e) => setEditingPhoto({ ...editingPhoto, imageUrl: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-mono"
-                placeholder="https://example.com/photo.jpg"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-charcoal mb-1">عنوان الصورة</label>
-              <input
-                type="text"
-                value={editingPhoto.titleAr}
-                onChange={(e) => setEditingPhoto({ ...editingPhoto, titleAr: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-                placeholder="مثال: احتفالية الكنتاتا السنوية"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-gold-200 space-y-5">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div>
-                <label className="block text-xs font-bold text-charcoal mb-1">القسم / التصنيف</label>
-                <select
-                  value={editingPhoto.category}
-                  onChange={(e) => setEditingPhoto({ ...editingPhoto, category: e.target.value as any })}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
+                <h3 className="text-lg sm:text-xl font-display font-extrabold text-burgundy">
+                  {profile.gallery.some((p) => p.id === editingPhoto.id)
+                    ? "تعديل تفاصيل الصورة في المعرض"
+                    : "إضافة صورة جديدة إلى المعرض"}
+                </h3>
+                <p className="text-xs text-charcoal-muted mt-0.5">
+                  ارفع صورة مباشرة من جهازك أو أضف رابطاً، ثم أضف العنوان والتصنيف المناسب.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPhotoModalOpen(false)}
+                className="p-2 rounded-full hover:bg-stone-100 text-charcoal-muted cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {photoModalError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-bold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                <span>{photoModalError}</span>
+              </div>
+            )}
+
+            {/* Source Mode Switcher: Upload vs URL */}
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2 bg-stone-100 p-1 rounded-2xl">
+                <button
+                  type="button"
+                  onClick={() => setPhotoInputMode("upload")}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    photoInputMode === "upload"
+                      ? "bg-burgundy text-white shadow-xs"
+                      : "text-charcoal hover:bg-white"
+                  }`}
                 >
-                  <option value="cantatas">كنتاتات وحفلات</option>
-                  <option value="rehearsals">بروفات وتحضير</option>
-                  <option value="liturgy">صلوات وطقوس</option>
-                  <option value="fellowship">لقاءات وخدمة</option>
-                </select>
+                  📁 رفع صورة من الجهاز
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPhotoInputMode("url")}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    photoInputMode === "url"
+                      ? "bg-burgundy text-white shadow-xs"
+                      : "text-charcoal hover:bg-white"
+                  }`}
+                >
+                  🔗 إدخال رابط مباشر (URL)
+                </button>
               </div>
 
+              {photoInputMode === "upload" ? (
+                <label className="block border-2 border-dashed border-gold-300 hover:border-burgundy rounded-2xl p-5 text-center bg-gold-50/40 hover:bg-gold-50 transition-all cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleGalleryFileUpload(f);
+                    }}
+                  />
+                  <ImageIcon className="w-8 h-8 text-burgundy mx-auto mb-2" />
+                  <p className="text-xs sm:text-sm font-bold text-burgundy">
+                    {uploadingGalleryPhoto
+                      ? "جاري رفع الصورة..."
+                      : "اضغط لاختيار صورة من جهازك (PNG, JPG, WEBP)"}
+                  </p>
+                  <p className="text-[11px] text-charcoal-muted mt-1">
+                    الحد الأقصى لحجم الصورة 25 ميجابايت
+                  </p>
+                </label>
+              ) : (
+                <div>
+                  <label className="block text-xs font-bold text-charcoal mb-1.5">
+                    رابط الصورة (Image URL)
+                  </label>
+                  <input
+                    type="text"
+                    value={editingPhoto.imageUrl}
+                    onChange={(e) =>
+                      setEditingPhoto({ ...editingPhoto, imageUrl: e.target.value })
+                    }
+                    dir="ltr"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-mono text-left focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none"
+                    placeholder="https://example.com/photo.jpg"
+                  />
+                </div>
+              )}
+
+              {/* Live Image Preview */}
+              {editingPhoto.imageUrl && (
+                <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden border border-gold-200 bg-stone-100">
+                  <img
+                    src={editingPhoto.imageUrl}
+                    alt={editingPhoto.titleAr || "معاينة الصورة"}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute top-2.5 start-2.5 px-2.5 py-1 rounded-full bg-burgundy text-gold text-[11px] font-bold shadow">
+                    معاينة مباشرة
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Photo Details */}
+            <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-charcoal mb-1">تاريخ أو سنة الصورة</label>
+                <label className="block text-xs font-bold text-charcoal mb-1.5">
+                  عنوان الصورة <span className="text-red-600">*</span>
+                </label>
                 <input
                   type="text"
-                  value={editingPhoto.date}
-                  onChange={(e) => setEditingPhoto({ ...editingPhoto, date: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-mono"
-                  placeholder="مثال: يناير 2024"
+                  value={editingPhoto.titleAr}
+                  onChange={(e) =>
+                    setEditingPhoto({ ...editingPhoto, titleAr: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none"
+                  placeholder="مثال: احتفالية الكنتاتا السنوية بكنيسة مارجرجس"
                 />
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-bold text-charcoal mb-1">الوصف أو التعليق (اختياري)</label>
-              <textarea
-                rows={2}
-                value={editingPhoto.captionAr || ""}
-                onChange={(e) => setEditingPhoto({ ...editingPhoto, captionAr: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm"
-                placeholder="تعليق قصير يوضح تفاصيل الصورة..."
-              />
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label className="block text-xs font-bold text-charcoal">
+                    القسم / مجلد الفعالية
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCreatingNewFolder((prev) => !prev);
+                      setPhotoModalError(null);
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                      isCreatingNewFolder
+                        ? "bg-stone-200 text-charcoal border-stone-300"
+                        : "bg-gold-100 text-burgundy border-gold-300 hover:bg-burgundy hover:text-white"
+                    }`}
+                  >
+                    {isCreatingNewFolder ? "اختيار من المجلدات الحالية" : "+ إنشاء مجلد فعالية جديد"}
+                  </button>
+                </div>
+
+                {isCreatingNewFolder ? (
+                  <div className="p-3.5 rounded-2xl bg-gold-50/70 border border-gold-300 space-y-2">
+                    <label className="block text-[11px] font-bold text-burgundy">
+                      اسم مجلد الفعالية الجديد (سيظهر كتصنيف خاص في المعرض)
+                    </label>
+                    <input
+                      type="text"
+                      value={newFolderName}
+                      onChange={(e) => setNewFolderName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-gold-300 bg-white text-sm focus:border-burgundy focus:ring-2 focus:ring-gold-200 outline-none"
+                      placeholder="مثال: حفل عيد الميلاد ٢٠٢٦ أو مؤتمر سوهاج"
+                    />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    {allGalleryFolders.map((cat) => (
+                      <button
+                        key={cat.key}
+                        type="button"
+                        onClick={() =>
+                          setEditingPhoto({
+                            ...editingPhoto,
+                            category: cat.key,
+                            categoryAr: cat.plainLabel,
+                          })
+                        }
+                        className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer text-start truncate ${
+                          editingPhoto.category === cat.key
+                            ? "bg-burgundy text-white border-burgundy shadow-xs"
+                            : "bg-stone-50 text-charcoal border-stone-200 hover:bg-gold-100 hover:border-gold"
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-charcoal mb-1.5">
+                  تاريخ أو مناسبة الصورة
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={editingPhoto.date}
+                    onChange={(e) =>
+                      setEditingPhoto({ ...editingPhoto, date: e.target.value })
+                    }
+                    className="flex-1 min-w-[160px] px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-mono focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none"
+                    placeholder="مثال: يناير 2026"
+                  />
+                  {["2026", "2025", "عيد القيامة", "عيد الميلاد"].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() =>
+                        setEditingPhoto({ ...editingPhoto, date: preset })
+                      }
+                      className="px-2.5 py-1.5 rounded-xl bg-gold-50 hover:bg-gold-200 text-burgundy text-xs font-bold border border-gold-200 cursor-pointer"
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-charcoal mb-1.5">
+                  الوصف أو التعليق التفصيلي (اختياري)
+                </label>
+                <textarea
+                  rows={2}
+                  value={editingPhoto.captionAr || ""}
+                  onChange={(e) =>
+                    setEditingPhoto({ ...editingPhoto, captionAr: e.target.value })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none"
+                  placeholder="أضف وصفاً يوضح المناسبة أو أسماء المرنمين المشاركين..."
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-4 border-t border-stone-100">
               <button
                 type="button"
                 onClick={() => setIsPhotoModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 text-xs font-bold"
+                className="px-4 py-2.5 rounded-xl text-charcoal bg-stone-100 hover:bg-stone-200 text-xs font-bold cursor-pointer"
               >
                 إلغاء
               </button>
               <button
                 type="button"
+                disabled={uploadingGalleryPhoto}
                 onClick={savePhoto}
-                className="px-5 py-2 rounded-xl bg-burgundy text-gold text-xs font-bold hover:bg-burgundy-hover"
+                className="px-6 py-2.5 rounded-xl bg-[#640810] hover:bg-[#4A070D] text-white text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
               >
-                إضافة للمعرض
+                {profile.gallery.some((p) => p.id === editingPhoto.id)
+                  ? "حفظ التعديلات"
+                  : "إضافة للمعرض"}
               </button>
             </div>
           </div>
