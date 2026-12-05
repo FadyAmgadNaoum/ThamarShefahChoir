@@ -39,6 +39,17 @@ export default function MemberSongsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: any) => {
+        const roles: string[] = data?.user?.roles || [];
+        setIsAdmin(roles.includes("ADMIN") || roles.includes("SUPER_ADMIN"));
+      })
+      .catch(() => {});
+  }, []);
 
   // Audio Player State
   const [activeTrack, setActiveTrack] = useState<ActiveAudioTrack | null>(null);
@@ -123,14 +134,16 @@ export default function MemberSongsPage() {
           </p>
         </div>
 
-        {/* Quick Upload Action for Admins */}
-        <Link
-          href="/admin/songs"
-          className="px-4 py-2.5 rounded-2xl bg-burgundy hover:bg-burgundy-dark text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer self-start sm:self-center"
-        >
-          <Plus className="w-4 h-4 text-gold" />
-          <span>رفع وإدارة الترانيم (للمسؤولين)</span>
-        </Link>
+        {/* Quick Upload Action for Admins only */}
+        {isAdmin && (
+          <Link
+            href="/admin/songs"
+            className="px-4 py-2.5 rounded-2xl bg-burgundy hover:bg-burgundy-dark text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-xs transition-all active:scale-95 cursor-pointer self-start sm:self-center"
+          >
+            <Plus className="w-4 h-4 text-gold" />
+            <span>رفع وإدارة الترانيم (للمسؤولين)</span>
+          </Link>
+        )}
       </div>
 
       {/* Search and Category Filter Strip */}
