@@ -22,6 +22,9 @@ import {
   ArrowRight,
   ListFilter,
   UserX,
+  Wifi,
+  WifiOff,
+  CloudUpload,
 } from "lucide-react";
 import { formatTime12h } from "@/lib/attendance/time";
 import ExcuseSubmissionModal from "@/components/excuses/ExcuseSubmissionModal";
@@ -98,8 +101,46 @@ export default function AttendancePage() {
   const [myHistory, setMyHistory] = useState<AttendanceRecord[]>([]);
   const [calendarRehearsals, setCalendarRehearsals] = useState<CalendarRehearsalItem[]>([]);
 
-  // Simulation mode for testing in dev environments
+  // Simulation mode for testing GPS geofencing demo & offline sync
   const [useSimulatedGps, setUseSimulatedGps] = useState(false);
+  const [simMode, setSimMode] = useState<"INSIDE" | "OUTSIDE">("INSIDE");
+  const [isOnline, setIsOnline] = useState(true);
+  const [simulateOffline, setSimulateOffline] = useState(false);
+  const [syncingQueue, setSyncingQueue] = useState(false);
+
+  interface OfflineAttendanceAction {
+    id: string;
+    type: "CHECK_IN" | "CHECK_OUT";
+    rehearsalId: string;
+    rehearsalTitle: string;
+    latitude: number;
+    longitude: number;
+    distanceMeters: number;
+    recordedAt: string;
+  }
+
+  const OFFLINE_QUEUE_KEY = "choir_offline_attendance_queue";
+  const [offlineQueue, setOfflineQueue] = useState<OfflineAttendanceAction[]>([]);
+
+  const readOfflineQueue = (): OfflineAttendanceAction[] => {
+    try {
+      const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
+      return raw ? (JSON.parse(raw) as OfflineAttendanceAction[]) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const writeOfflineQueue = (items: OfflineAttendanceAction[]) => {
+    setOfflineQueue(items);
+    try {
+      localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const effectiveOnline = isOnline && !simulateOffline;
 
   // Calculate distance on client for live visual preview
   const previewDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
@@ -167,9 +208,85 @@ export default function AttendancePage() {
     }
   };
 
+  const syncOfflineQueue = async () => {
+    const queue = readOfflineQueue();
+    if (queue.length === 0 || !navigator.onLine || simulateOffline) return;
+
+    setSyncingQueue(true);
+    const remaining: OfflineAttendanceAction[] = [];
+    let syncedCount = 0;
+
+    // Sort so CHECK_IN is always synced before CHECK_OUT
+    const ordered = [...queue].sort((a, b) =>
+      a.type === b.type ? a.recordedAt.localeCompare(b.recordedAt) : a.type === "CHECK_IN" ? -1 : 1
+    );
+
+    for (const item of ordered) {
+      try {
+        const endpoint =
+          item.type === "CHECK_IN" ? "/api/attendance/check-in" : "/api/attendance/check-out";
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rehearsalId: item.rehearsalId,
+            latitude: item.latitude,
+            longitude: item.longitude,
+            clientTimestamp: item.recordedAt,
+          }),
+        });
+
+        if (res.ok || res.status === 409) {
+          syncedCount++;
+        } else {
+          remaining.push(item);
+        }
+      } catch {
+        remaining.push(item);
+      }
+    }
+
+    writeOfflineQueue(remaining);
+    setSyncingQueue(false);
+
+    if (syncedCount > 0) {
+      setFeedback({
+        type: "success",
+        text: `✅ تمت مزامنة ${syncedCount} سجل (حضور/انصراف) مع الخادم بنجاح بعد عودة الإنترنت!`,
+      });
+      await loadData();
+    }
+  };
+
   useEffect(() => {
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const initialQueue = readOfflineQueue();
+    setOfflineQueue(initialQueue);
+
+    const handleOnline = () => {
+      setIsOnline(true);
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
     loadData();
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
   }, []);
+
+  useEffect(() => {
+    if (effectiveOnline && offlineQueue.length > 0 && !syncingQueue) {
+      syncOfflineQueue();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveOnline]);
 
   // Request browser GPS position
   const acquireLocation = () => {
@@ -209,17 +326,19 @@ export default function AttendancePage() {
   useEffect(() => {
     if (activeRehearsal) {
       if (useSimulatedGps) {
-        const lat = activeRehearsal.latitude + 0.0001;
-        const lng = activeRehearsal.longitude + 0.0001;
+        const delta = simMode === "INSIDE" ? 0.0001 : 0.003;
+        const lat = activeRehearsal.latitude + delta;
+        const lng = activeRehearsal.longitude + delta;
+        setGeoError(null);
         setCoords({ lat, lng, accuracy: 5 });
-        setCalculatedDistance(18.5);
+        setCalculatedDistance(previewDistance(lat, lng, activeRehearsal.latitude, activeRehearsal.longitude));
       } else {
         acquireLocation();
       }
     }
-  }, [activeRehearsal, useSimulatedGps]);
+  }, [activeRehearsal, useSimulatedGps, simMode]);
 
-  // Execute Check-in
+  // Execute Check-in (supports offline GPS caching + auto-sync)
   const handleCheckIn = async () => {
     if (!coords) {
       acquireLocation();
@@ -229,6 +348,67 @@ export default function AttendancePage() {
 
     if (!activeRehearsal) {
       setFeedback({ type: "error", text: "لا توجد بروفة مفتوحة حالياً" });
+      return;
+    }
+
+    const dist = previewDistance(
+      coords.lat,
+      coords.lng,
+      activeRehearsal.latitude,
+      activeRehearsal.longitude
+    );
+    const recordedAt = new Date().toISOString();
+
+    const saveOfflineCheckIn = () => {
+      if (dist > activeRehearsal.radiusMeters) {
+        setFeedback({
+          type: "error",
+          text: `أنت خارج النطاق الجغرافي للبروفة (${dist}م). يجب أن تكون داخل ${activeRehearsal.radiusMeters}م لتسجيل الحضور.`,
+        });
+        return;
+      }
+
+      const queue = readOfflineQueue().filter(
+        (q) => !(q.rehearsalId === activeRehearsal.id && q.type === "CHECK_IN")
+      );
+      queue.push({
+        id: `off_in_${Date.now()}`,
+        type: "CHECK_IN",
+        rehearsalId: activeRehearsal.id,
+        rehearsalTitle: activeRehearsal.title,
+        latitude: coords.lat,
+        longitude: coords.lng,
+        distanceMeters: dist,
+        recordedAt,
+      });
+      writeOfflineQueue(queue);
+
+      setTodayAttendance({
+        id: `offline_${Date.now()}`,
+        rehearsalId: activeRehearsal.id,
+        rehearsalTitle: activeRehearsal.title,
+        rehearsalDate: activeRehearsal.date,
+        rehearsalStartTime: activeRehearsal.startTime,
+        checkInTime: recordedAt,
+        checkOutTime: null,
+        distanceMeters: dist,
+        status: "PRESENT",
+        meta: {
+          labelAr: "محفوظ محلياً (بدون إنترنت)",
+          descriptionAr: "سيتم المزامنة تلقائياً فور عودة الإنترنت",
+          badgeClass: "bg-amber-100 text-amber-900 border-amber-300",
+          textClass: "text-amber-800",
+        },
+      });
+
+      setFeedback({
+        type: "info",
+        text: `📡 لا يوجد إنترنت — تم حفظ حضورك بالـ GPS محلياً (${new Date(recordedAt).toLocaleTimeString("ar-EG")} • المسافة ${dist}م) وسيُرفع تلقائياً عند عودة الاتصال.`,
+      });
+    };
+
+    if (!effectiveOnline) {
+      saveOfflineCheckIn();
       return;
     }
 
@@ -264,15 +444,54 @@ export default function AttendancePage() {
       }
       await loadData();
     } catch {
-      setFeedback({ type: "error", text: "حدث خطأ غير متوقع أثناء تسجيل الحضور" });
+      // Network failure fallback -> save offline
+      saveOfflineCheckIn();
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Execute Check-out
+  // Execute Check-out with leaving GPS + timestamp (supports offline queue + auto-sync)
   const handleCheckOut = async () => {
     if (!activeRehearsal) return;
+
+    const recordedAt = new Date().toISOString();
+    const lat = coords?.lat ?? activeRehearsal.latitude;
+    const lng = coords?.lng ?? activeRehearsal.longitude;
+    const dist = coords
+      ? previewDistance(lat, lng, activeRehearsal.latitude, activeRehearsal.longitude)
+      : 0;
+
+    const saveOfflineCheckOut = () => {
+      const queue = readOfflineQueue().filter(
+        (q) => !(q.rehearsalId === activeRehearsal.id && q.type === "CHECK_OUT")
+      );
+      queue.push({
+        id: `off_out_${Date.now()}`,
+        type: "CHECK_OUT",
+        rehearsalId: activeRehearsal.id,
+        rehearsalTitle: activeRehearsal.title,
+        latitude: lat,
+        longitude: lng,
+        distanceMeters: dist,
+        recordedAt,
+      });
+      writeOfflineQueue(queue);
+
+      setTodayAttendance((prev) =>
+        prev ? { ...prev, checkOutTime: recordedAt } : prev
+      );
+
+      setFeedback({
+        type: "info",
+        text: `📡 لا يوجد إنترنت — تم حفظ وقت وموقع الانصراف محلياً (${new Date(recordedAt).toLocaleTimeString("ar-EG")} • المسافة ${dist}م) وسيتم مزامنته تلقائياً عند فتح الإنترنت.`,
+      });
+    };
+
+    if (!effectiveOnline) {
+      saveOfflineCheckOut();
+      return;
+    }
 
     setCheckingOut(true);
     setFeedback(null);
@@ -281,7 +500,12 @@ export default function AttendancePage() {
       const res = await fetch("/api/attendance/check-out", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rehearsalId: activeRehearsal.id }),
+        body: JSON.stringify({
+          rehearsalId: activeRehearsal.id,
+          latitude: coords?.lat,
+          longitude: coords?.lng,
+          clientTimestamp: recordedAt,
+        }),
       });
 
       const data = (await res.json()) as { success?: boolean; error?: string; message?: string };
@@ -294,7 +518,7 @@ export default function AttendancePage() {
       setFeedback({ type: "success", text: data.message || "تم تسجيل الانصراف بنجاح" });
       await loadData();
     } catch {
-      setFeedback({ type: "error", text: "فشل تسجيل الانصراف" });
+      saveOfflineCheckOut();
     } finally {
       setCheckingOut(false);
     }
@@ -311,6 +535,26 @@ export default function AttendancePage() {
           </div>
 
           <div className="flex items-center gap-1.5">
+            <span
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border flex items-center gap-1 ${
+                effectiveOnline
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                  : "bg-amber-100 text-amber-900 border-amber-300"
+              }`}
+            >
+              {effectiveOnline ? (
+                <>
+                  <Wifi className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>متصل</span>
+                </>
+              ) : (
+                <>
+                  <WifiOff className="w-3.5 h-3.5 text-amber-700" />
+                  <span>بدون إنترنت</span>
+                </>
+              )}
+            </span>
+
             <Link
               href="/excuses"
               className="px-2.5 py-1 rounded-full text-xs font-semibold text-charcoal hover:text-burgundy bg-surface-card hover:bg-gold-50 border border-surface-border transition-colors flex items-center gap-1 shadow-2xs"
@@ -329,6 +573,28 @@ export default function AttendancePage() {
             </button>
           </div>
         </div>
+
+        {/* Offline Sync Queue Banner */}
+        {offlineQueue.length > 0 && (
+          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-center justify-between gap-2 shadow-2xs">
+            <div className="flex items-center gap-2">
+              <CloudUpload className="w-4 h-4 text-amber-700 shrink-0" />
+              <span className="font-bold">
+                يوجد {offlineQueue.length} سجل محفوظ محلياً بانتظار المزامنة
+              </span>
+            </div>
+            {effectiveOnline && (
+              <button
+                type="button"
+                onClick={syncOfflineQueue}
+                disabled={syncingQueue}
+                className="px-3 py-1 rounded-full bg-burgundy text-white font-bold text-[11px] hover:bg-burgundy-hover cursor-pointer disabled:opacity-50"
+              >
+                {syncingQueue ? "جاري المزامنة..." : "مزامنة الآن"}
+              </button>
+            )}
+          </div>
+        )}
         {/* Navigation Tabs (Check-in vs Calendar) */}
         <div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-surface-border shadow-xs">
           <button
@@ -509,6 +775,70 @@ export default function AttendancePage() {
                       {geoError}
                     </p>
                   )}
+
+                  {/* Interactive GPS Demo Simulator */}
+                  <div className="mt-3 pt-3 border-t border-surface-border/80 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-burgundy">
+                        🛰️ وضع محاكاة الـ GPS للتجربة:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUseSimulatedGps((prev) => !prev)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                          useSimulatedGps
+                            ? "bg-burgundy text-white border-burgundy"
+                            : "bg-white text-charcoal border-surface-border hover:bg-gold-100"
+                        }`}
+                      >
+                        {useSimulatedGps ? "إيقاف المحاكاة (GPS حقيقي)" : "تفعيل المحاكاة (Demo)"}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-charcoal-muted">
+                        📡 تجربة وضع انقطاع الإنترنت (Offline):
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSimulateOffline((prev) => !prev)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                          simulateOffline
+                            ? "bg-amber-600 text-white border-amber-600"
+                            : "bg-white text-charcoal border-surface-border hover:bg-amber-50"
+                        }`}
+                      >
+                        {simulateOffline ? "إعادة فتح الإنترنت (مزامنة)" : "قطع الإنترنت للتجربة"}
+                      </button>
+                    </div>
+
+                    {useSimulatedGps && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSimMode("INSIDE")}
+                          className={`py-1.5 px-2.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                            simMode === "INSIDE"
+                              ? "bg-emerald-600 text-white border-emerald-600"
+                              : "bg-white text-charcoal border-surface-border hover:bg-emerald-50"
+                          }`}
+                        >
+                          📍 داخل الكنيسة (~15م)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSimMode("OUTSIDE")}
+                          className={`py-1.5 px-2.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                            simMode === "OUTSIDE"
+                              ? "bg-red-600 text-white border-red-600"
+                              : "bg-white text-charcoal border-surface-border hover:bg-red-50"
+                          }`}
+                        >
+                          🚗 خارج النطاق (~450م)
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* State Card or Button */}

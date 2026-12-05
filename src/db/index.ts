@@ -307,15 +307,49 @@ export async function initLocalDb(client: ReturnType<typeof createClient>) {
 
   // Seed default active quarter if none exists so points/rehearsals work out of the box
   const quarterCheck = await client.execute("SELECT id FROM quarters LIMIT 1");
+  let activeQuarterId = "";
   if (quarterCheck.rows.length === 0) {
     const now = new Date();
     const year = now.getFullYear();
     const qStart = `${year}-01-01`;
     const qEnd = `${year}-12-31`;
+    activeQuarterId = `qtr_default_${year}`;
     await client.execute({
       sql: `INSERT OR IGNORE INTO quarters (id, name, start_date, end_date, status)
             VALUES (?, ?, ?, ?, 'ACTIVE')`,
-      args: [`qtr_default_${year}`, `دورة الخدمة ${year}`, qStart, qEnd],
+      args: [activeQuarterId, `دورة الخدمة ${year}`, qStart, qEnd],
+    });
+  } else {
+    const qRow = await client.execute("SELECT id FROM quarters WHERE status = 'ACTIVE' LIMIT 1");
+    activeQuarterId = String(qRow.rows[0]?.id || quarterCheck.rows[0]?.id || "");
+  }
+
+  // Seed a live OPEN demo rehearsal if none exists so GPS attendance works immediately
+  const rehearsalCheck = await client.execute("SELECT id FROM rehearsals LIMIT 1");
+  if (rehearsalCheck.rows.length === 0 && activeQuarterId) {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const startDt = new Date(now.getTime() - 10 * 60 * 1000);
+    const endDt = new Date(now.getTime() + 4 * 60 * 60 * 1000);
+    const startTimeStr = `${pad(startDt.getHours())}:${pad(startDt.getMinutes())}`;
+    const endTimeStr = `${pad(endDt.getHours())}:${pad(endDt.getMinutes())}`;
+
+    await client.execute({
+      sql: `INSERT OR IGNORE INTO rehearsals (id, quarter_id, title, date, start_time, end_time, location_name, latitude, longitude, radius_meters)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        `reh_demo_${dateStr}`,
+        activeQuarterId,
+        "بروفة تجريبية حية — تسبيحة وألحان الكورال",
+        dateStr,
+        startTimeStr,
+        endTimeStr,
+        "كنيسة الشهيد مارجرجس — مطرانية سوهاج",
+        26.5569,
+        31.6948,
+        100,
+      ],
     });
   }
 

@@ -29,9 +29,10 @@ export async function POST(request: Request) {
       latitude?: number;
       longitude?: number;
       rehearsalId?: string;
+      clientTimestamp?: string;
     };
 
-    const { latitude, longitude, rehearsalId } = body;
+    const { latitude, longitude, rehearsalId, clientTimestamp } = body;
 
     // Validate coordinates
     if (
@@ -89,27 +90,66 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. Time window validation
-    const windowStatus = deriveWindowStatus(
-      targetRehearsal.date,
-      targetRehearsal.startTime,
-      targetRehearsal.endTime
-    );
+    // 1. Time window validation (supports offline clientTimestamp within rehearsal window)
+    let effectiveCheckIn = new Date();
+    let isOfflineSync = false;
 
-    if (windowStatus === "NOT_STARTED") {
-      return NextResponse.json(
-        {
-          error: `لم يبدأ موعد تسجيل الحضور بعد. موعد البروفة يبدأ في الساعة ${targetRehearsal.startTime}`,
-        },
-        { status: 400 }
-      );
+    if (clientTimestamp) {
+      const parsedClientDate = new Date(clientTimestamp);
+      if (isNaN(parsedClientDate.getTime())) {
+        return NextResponse.json({ error: "صيغة وقت الحضور المرسل غير صالحة" }, { status: 400 });
+      }
+      // Reject timestamps more than 5 minutes in the future
+      if (parsedClientDate.getTime() > Date.now() + 5 * 60 * 1000) {
+        return NextResponse.json({ error: "لا يمكن تسجيل وقت حضور في المستقبل" }, { status: 400 });
+      }
+      effectiveCheckIn = parsedClientDate;
+      isOfflineSync = true;
     }
 
-    if (windowStatus === "CLOSED") {
-      return NextResponse.json(
-        { error: "انتهت فترة تسجيل الحضور الرسمية لهذه البروفة" },
-        { status: 400 }
+    // Check window against effectiveCheckIn
+    const [rYear, rMonth, rDay] = targetRehearsal.date.split("-").map((n) => parseInt(n, 10));
+    const [sH, sM] = targetRehearsal.startTime.split(":").map((n) => parseInt(n, 10));
+    const [eH, eM] = targetRehearsal.endTime.split(":").map((n) => parseInt(n, 10));
+    const winStart = new Date(rYear, rMonth - 1, rDay, sH, sM, 0);
+    const winEnd = new Date(rYear, rMonth - 1, rDay, eH, eM, 0);
+    if (winEnd < winStart) winEnd.setDate(winEnd.getDate() + 1);
+
+    if (isOfflineSync) {
+      if (effectiveCheckIn < winStart) {
+        return NextResponse.json(
+          { error: `لم يبدأ موعد تسجيل الحضور بعد. موعد البروفة يبدأ في الساعة ${targetRehearsal.startTime}` },
+          { status: 400 }
+        );
+      }
+      if (effectiveCheckIn > winEnd) {
+        return NextResponse.json(
+          { error: "انتهت فترة تسجيل الحضور الرسمية لهذه البروفة" },
+          { status: 400 }
+        );
+      }
+    } else {
+      const windowStatus = deriveWindowStatus(
+        targetRehearsal.date,
+        targetRehearsal.startTime,
+        targetRehearsal.endTime
       );
+
+      if (windowStatus === "NOT_STARTED") {
+        return NextResponse.json(
+          {
+            error: `لم يبدأ موعد تسجيل الحضور بعد. موعد البروفة يبدأ في الساعة ${targetRehearsal.startTime}`,
+          },
+          { status: 400 }
+        );
+      }
+
+      if (windowStatus === "CLOSED") {
+        return NextResponse.json(
+          { error: "انتهت فترة تسجيل الحضور الرسمية لهذه البروفة" },
+          { status: 400 }
+        );
+      }
     }
 
     // 2. Check for duplicate check-in
@@ -156,15 +196,14 @@ export async function POST(request: Request) {
     }
 
     // 4. Arrival Classification
-    const now = new Date();
     const classification = classifyArrival(
-      now,
+      effectiveCheckIn,
       targetRehearsal.date,
       targetRehearsal.startTime
     );
 
     const attendanceId = `att_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-    const checkInIso = now.toISOString();
+    const checkInIso = effectiveCheckIn.toISOString();
 
     // 5. Store attendance record with server evidence
     await db.insert(schema.attendance).values({
@@ -176,7 +215,9 @@ export async function POST(request: Request) {
       distanceMeters,
       status: classification.status,
       isManualAdjustment: false,
-      notes: `حضور آلي عبر GPS (المسافة: ${distanceMeters}م - تأخير: ${classification.delayMinutes} دقيقة)`,
+      notes: isOfflineSync
+        ? `حضور آلي عبر GPS (تمت المزامنة بعد انقطاع الإنترنت — المسافة: ${distanceMeters}م - تأخير: ${classification.delayMinutes} دقيقة)`
+        : `حضور آلي عبر GPS (المسافة: ${distanceMeters}م - تأخير: ${classification.delayMinutes} دقيقة)`,
     });
 
     // 6. Points Engine evaluation (Real-time points calculation)
