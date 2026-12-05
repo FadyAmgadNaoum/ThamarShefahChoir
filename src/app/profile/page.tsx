@@ -19,6 +19,7 @@ import {
   Loader2,
   Clock,
 } from "lucide-react";
+import ProfilePhotoCropModal from "@/components/profile/ProfilePhotoCropModal";
 
 interface PrivateProfile {
   id: string;
@@ -78,6 +79,7 @@ export default function PrivateProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [cropTarget, setCropTarget] = useState<{ src: string; fileName: string } | null>(null);
 
   const [profile, setProfile] = useState<PrivateProfile | null>(null);
   const [stats, setStats] = useState<ProfileStats>({
@@ -130,16 +132,29 @@ export default function PrivateProfilePage() {
     loadProfile();
   }, []);
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const objectUrl = URL.createObjectURL(file);
+    setCropTarget({ src: objectUrl, fileName: file.name || "avatar.png" });
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleCloseCropModal = () => {
+    if (cropTarget) {
+      URL.revokeObjectURL(cropTarget.src);
+      setCropTarget(null);
+    }
+  };
+
+  const handleConfirmCroppedPhoto = async (croppedBlob: Blob, croppedFileName: string) => {
     setFeedback(null);
     setUploadingPhoto(true);
 
     try {
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", croppedBlob, croppedFileName);
 
       const res = await fetch("/api/account/profile/photo", {
         method: "POST",
@@ -166,7 +181,7 @@ export default function PrivateProfilePage() {
       setFeedback({ type: "error", text: "حدث خطأ أثناء رفع الصورة" });
     } finally {
       setUploadingPhoto(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      handleCloseCropModal();
     }
   };
 
@@ -289,7 +304,7 @@ export default function PrivateProfilePage() {
                 ref={fileInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                onChange={handlePhotoUpload}
+                onChange={handlePhotoSelect}
                 className="hidden"
               />
 
@@ -399,38 +414,38 @@ export default function PrivateProfilePage() {
 
         {/* Quick Personal Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-2xl border border-surface-border shadow-2xs">
-            <div className="flex items-center gap-2 text-xs text-charcoal-muted font-bold mb-1">
-              <Award className="w-4 h-4 text-gold" />
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-surface-border hover:border-gold-300 hover:shadow-card transition-all shadow-2xs">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-charcoal-muted font-bold mb-1.5">
+              <Award className="w-5 h-5 text-gold" />
               <span>رصيد النقاط</span>
             </div>
-            <p className="text-2xl font-extrabold text-burgundy font-mono">{stats.totalPoints}</p>
+            <p className="text-2xl sm:text-3xl font-extrabold text-burgundy font-mono">{stats.totalPoints}</p>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-surface-border shadow-2xs">
-            <div className="flex items-center gap-2 text-xs text-charcoal-muted font-bold mb-1">
-              <Calendar className="w-4 h-4 text-gold" />
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-surface-border hover:border-gold-300 hover:shadow-card transition-all shadow-2xs">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-charcoal-muted font-bold mb-1.5">
+              <Calendar className="w-5 h-5 text-gold" />
               <span>سجلات الحضور</span>
             </div>
-            <p className="text-2xl font-extrabold text-burgundy font-mono">
+            <p className="text-2xl sm:text-3xl font-extrabold text-burgundy font-mono">
               {stats.attendanceCount}
             </p>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-surface-border shadow-2xs">
-            <div className="flex items-center gap-2 text-xs text-charcoal-muted font-bold mb-1">
-              <FileText className="w-4 h-4 text-gold" />
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-surface-border hover:border-gold-300 hover:shadow-card transition-all shadow-2xs">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-charcoal-muted font-bold mb-1.5">
+              <FileText className="w-5 h-5 text-gold" />
               <span>الأعذار المقدمة</span>
             </div>
-            <p className="text-2xl font-extrabold text-burgundy font-mono">{stats.excusesCount}</p>
+            <p className="text-2xl sm:text-3xl font-extrabold text-burgundy font-mono">{stats.excusesCount}</p>
           </div>
 
-          <div className="bg-white p-4 rounded-2xl border border-surface-border shadow-2xs">
-            <div className="flex items-center gap-2 text-xs text-charcoal-muted font-bold mb-1">
-              <Clock className="w-4 h-4 text-gold" />
+          <div className="bg-white p-4 sm:p-5 rounded-2xl border border-surface-border hover:border-gold-300 hover:shadow-card transition-all shadow-2xs">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-charcoal-muted font-bold mb-1.5">
+              <Clock className="w-5 h-5 text-gold" />
               <span>تاريخ الانضمام</span>
             </div>
-            <p className="text-xs sm:text-sm font-extrabold text-charcoal mt-2">
+            <p className="text-sm sm:text-base font-extrabold text-charcoal mt-2">
               {formattedJoinDate}
             </p>
           </div>
@@ -458,13 +473,13 @@ export default function PrivateProfilePage() {
                 الاسم الكامل
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-gold-700 absolute top-3.5 right-3.5 pointer-events-none" />
+                <User className="w-4 h-4 text-gold-700 absolute top-1/2 -translate-y-1/2 right-3.5 pointer-events-none" />
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-surface-border bg-surface-canvas/40 text-sm focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none"
+                  className="w-full pr-11 pl-4 py-2.5 rounded-xl border border-surface-border bg-surface-canvas/40 text-sm focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none"
                 />
               </div>
             </div>
@@ -475,13 +490,13 @@ export default function PrivateProfilePage() {
                 البريد الإلكتروني (معرّف الحساب)
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-charcoal-muted absolute top-3.5 right-3.5 pointer-events-none" />
+                <Mail className="w-4 h-4 text-charcoal-muted absolute top-1/2 -translate-y-1/2 right-3.5 pointer-events-none" />
                 <input
                   type="email"
                   disabled
                   value={profile.email}
                   dir="ltr"
-                  className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-surface-border bg-stone-100 text-sm text-charcoal-muted cursor-not-allowed text-left"
+                  className="w-full pr-11 pl-4 py-2.5 rounded-xl border border-surface-border bg-stone-100 text-sm text-charcoal-muted cursor-not-allowed text-left"
                 />
               </div>
             </div>
@@ -492,14 +507,14 @@ export default function PrivateProfilePage() {
                 رقم الموبايل
               </label>
               <div className="relative">
-                <Phone className="w-4 h-4 text-gold-700 absolute top-3.5 right-3.5 pointer-events-none" />
+                <Phone className="w-4 h-4 text-gold-700 absolute top-1/2 -translate-y-1/2 right-3.5 pointer-events-none" />
                 <input
                   type="text"
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   dir="ltr"
-                  className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-surface-border bg-surface-canvas/40 text-sm focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none text-left"
+                  className="w-full pr-11 pl-4 py-2.5 rounded-xl border border-surface-border bg-surface-canvas/40 text-sm focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none text-left"
                 />
               </div>
             </div>
@@ -510,11 +525,11 @@ export default function PrivateProfilePage() {
                 الطبقة الصوتية
               </label>
               <div className="relative">
-                <Music2 className="w-4 h-4 text-gold-700 absolute top-3.5 right-3.5 pointer-events-none" />
+                <Music2 className="w-4 h-4 text-gold-700 absolute top-1/2 -translate-y-1/2 right-3.5 pointer-events-none" />
                 <select
                   value={voicePart}
                   onChange={(e) => setVoicePart(e.target.value)}
-                  className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-surface-border bg-surface-canvas/40 text-sm focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none"
+                  className="w-full pr-11 pl-4 py-2.5 rounded-xl border border-surface-border bg-surface-canvas/40 text-sm focus:bg-white focus:border-gold focus:ring-2 focus:ring-gold-200 outline-none"
                 >
                   {VOICE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -585,11 +600,20 @@ export default function PrivateProfilePage() {
             </div>
           </div>
 
-          <div className="pt-2 flex justify-end">
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+            {feedback && (
+              <span
+                className={`text-xs font-bold ${
+                  feedback.type === "success" ? "text-emerald-700" : "text-red-700"
+                }`}
+              >
+                {feedback.text}
+              </span>
+            )}
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-3 rounded-full bg-burgundy hover:bg-burgundy-hover text-white font-bold text-sm shadow-burgundy transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="ms-auto px-7 py-3 rounded-full bg-[#640810] hover:bg-[#4A070D] text-white font-bold text-sm shadow-burgundy transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {saving ? (
                 <>
@@ -606,6 +630,15 @@ export default function PrivateProfilePage() {
           </div>
         </form>
       </div>
+
+      {cropTarget && (
+        <ProfilePhotoCropModal
+          imageSrc={cropTarget.src}
+          fileName={cropTarget.fileName}
+          onCancel={handleCloseCropModal}
+          onConfirm={handleConfirmCroppedPhoto}
+        />
+      )}
     </div>
   );
 }
