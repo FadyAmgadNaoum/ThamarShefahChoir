@@ -8,11 +8,10 @@ import { ChoirProfileData } from "@/data/choir-profile";
 
 interface ChoirHeroProps {
   profile: ChoirProfileData;
-  isArabic: boolean;
   isAdmin: boolean;
 }
 
-export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps) {
+export default function ChoirHero({ profile, isAdmin }: ChoirHeroProps) {
   const { general, stats } = profile;
 
   return (
@@ -27,13 +26,13 @@ export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps
         {isAdmin && (
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gold/20 border border-gold/40 text-gold-200 text-xs font-medium mb-6 backdrop-blur-md animate-fade-in">
             <Sparkles className="w-3.5 h-3.5 text-gold-400" />
-            <span>{isArabic ? "أنت مسجل كمشرف على النظام" : "You are logged in as Admin"}</span>
+            <span>أنت مسجل كمشرف على النظام</span>
             <Link
               href="/admin/profile"
               className="ml-2 px-2.5 py-0.5 rounded-md bg-gold text-burgundy-950 font-bold hover:bg-gold-300 transition-colors flex items-center gap-1 text-[11px]"
             >
               <Edit3 className="w-3 h-3" />
-              <span>{isArabic ? "تعديل صفحة الكورال" : "Edit Profile"}</span>
+              <span>تعديل صفحة الكورال</span>
             </Link>
           </div>
         )}
@@ -42,10 +41,10 @@ export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps
         <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
           <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-gold-300 text-xs sm:text-sm font-semibold tracking-wide">
             <span>⛪</span>
-            <span>{isArabic ? general.churchAr : general.churchEn}</span>
+            <span>{general.churchAr}</span>
           </span>
           <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-burgundy/60 backdrop-blur-md border border-gold/30 text-gold-200 text-xs font-bold">
-            {isArabic ? general.mottoAr : general.mottoEn}
+            {general.mottoAr}
           </span>
         </div>
 
@@ -53,7 +52,7 @@ export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps
         <div className="relative w-28 h-28 sm:w-36 sm:h-36 mx-auto mb-6 rounded-full overflow-hidden border-4 border-gold shadow-2xl shadow-gold/20 bg-white group hover:scale-105 transition-transform duration-300">
           <Image
             src={general.logoUrl || "/images/logo.jpg"}
-            alt={isArabic ? general.nameAr : general.nameEn}
+            alt={general.nameAr}
             fill
             className="object-contain p-2"
             priority
@@ -62,16 +61,16 @@ export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps
 
         {/* Main Title & Slogan */}
         <h1 className="text-4xl sm:text-6xl font-display font-extrabold tracking-tight text-white mb-4">
-          <span className="block drop-shadow-sm">{isArabic ? general.nameAr : general.nameEn}</span>
+          <span className="block drop-shadow-sm">{general.nameAr}</span>
         </h1>
 
         <p className="max-w-2xl mx-auto text-base sm:text-xl text-stone-200/90 font-light leading-relaxed mb-6">
-          {isArabic ? general.shortBioAr : general.shortBioEn}
+          {general.shortBioAr}
         </p>
 
         {/* Bible Verse Banner */}
         <div className="max-w-xl mx-auto mb-10 p-4 rounded-2xl bg-white/5 border border-gold/20 backdrop-blur-md text-gold-200/90 text-sm sm:text-base italic font-serif">
-          {isArabic ? general.verseAr : general.verseEn}
+          {general.verseAr}
         </div>
 
         {/* Quick CTA Actions */}
@@ -81,7 +80,7 @@ export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gold text-burgundy-950 font-bold text-sm sm:text-base shadow-lg shadow-gold/25 hover:bg-gold-300 hover:scale-102 transition-all"
           >
             <Music className="w-4 h-4" />
-            <span>{isArabic ? "استمع للترانيم والكنتاتات" : "Listen to Hymns"}</span>
+            <span>استمع للترانيم والكنتاتات</span>
           </a>
 
           <a
@@ -89,7 +88,7 @@ export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium text-sm sm:text-base border border-white/20 backdrop-blur-md hover:scale-102 transition-all"
           >
             <Calendar className="w-4 h-4 text-gold-300" />
-            <span>{isArabic ? "تاريخ ومحطات الكورال" : "Choir History"}</span>
+            <span>تاريخ ومحطات الكورال</span>
           </a>
 
           <a
@@ -97,7 +96,7 @@ export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium text-sm sm:text-base border border-white/20 backdrop-blur-md hover:scale-102 transition-all"
           >
             <ImageIcon className="w-4 h-4 text-gold-300" />
-            <span>{isArabic ? "معرض الصور" : "Photo Gallery"}</span>
+            <span>معرض الصور</span>
           </a>
 
           <Link
@@ -105,7 +104,7 @@ export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-burgundy/80 hover:bg-burgundy text-gold font-bold text-sm sm:text-base border border-gold/40 shadow-md hover:scale-102 transition-all"
           >
             <LogIn className="w-4 h-4" />
-            <span>{isArabic ? "بوابة المرنمين والإدارة" : "Member Portal"}</span>
+            <span>بوابة المرنمين والإدارة</span>
           </Link>
         </div>
 
@@ -114,25 +113,25 @@ export default function ChoirHero({ profile, isArabic, isAdmin }: ChoirHeroProps
           <div className="p-4 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
             <div className="text-3xl sm:text-4xl font-extrabold text-gold font-mono">{stats.years}</div>
             <div className="text-xs sm:text-sm text-stone-300 mt-1">
-              {isArabic ? "سنة تسبيح وعطاء" : "Years of Praise"}
+              سنة تسبيح وعطاء
             </div>
           </div>
           <div className="p-4 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
             <div className="text-3xl sm:text-4xl font-extrabold text-gold font-mono">{stats.members}</div>
             <div className="text-xs sm:text-sm text-stone-300 mt-1">
-              {isArabic ? "مرنم ومرنمة وخادم" : "Choir Members"}
+              مرنم ومرنمة وخادم
             </div>
           </div>
           <div className="p-4 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
             <div className="text-3xl sm:text-4xl font-extrabold text-gold font-mono">{stats.hymns}</div>
             <div className="text-xs sm:text-sm text-stone-300 mt-1">
-              {isArabic ? "ترنيمة وكنتاتا مسجلة" : "Hymns & Cantatas"}
+              ترنيمة وكنتاتا مسجلة
             </div>
           </div>
           <div className="p-4 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
             <div className="text-3xl sm:text-4xl font-extrabold text-gold font-mono">{stats.concerts}</div>
             <div className="text-xs sm:text-sm text-stone-300 mt-1">
-              {isArabic ? "احتفالية ومهرجان روحي" : "Concerts & Festivals"}
+              احتفالية ومهرجان روحي
             </div>
           </div>
         </div>

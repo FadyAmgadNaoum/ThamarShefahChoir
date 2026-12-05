@@ -6,25 +6,22 @@ import { MilestoneItem } from "@/data/choir-profile";
 
 interface ChoirTimelineProps {
   history: MilestoneItem[];
-  isArabic: boolean;
 }
 
-export default function ChoirTimeline({ history, isArabic }: ChoirTimelineProps) {
+export default function ChoirTimeline({ history }: ChoirTimelineProps) {
   return (
     <section id="history" className="py-20 bg-stone-50/70 border-y border-surface-border/60 relative">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-burgundy/10 border border-burgundy/20 text-burgundy text-xs font-bold mb-4">
             <Calendar className="w-3.5 h-3.5 text-burgundy" />
-            <span>{isArabic ? "مسيرة أكثر من ربع قرن" : "Over 25 Years of Grace"}</span>
+            <span>مسيرة أكثر من ربع قرن</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-burgundy mb-4">
-            {isArabic ? "محطات مضيئة في تاريخ كورال ثمر شفاه" : "Milestones in Choir History"}
+            محطات مضيئة في تاريخ كورال ثمر شفاه
           </h2>
           <p className="text-charcoal-muted text-sm sm:text-base">
-            {isArabic
-              ? "رحلة التسبيح والبركة منذ التأسيس عام 2000 في كنيسة الشهيد مارجرجس بسوهاج وحتى يومنا هذا."
-              : "A sacred journey of prayer and praise since foundation in 2000 at St. George Church, Sohag."}
+            رحلة التسبيح والبركة منذ التأسيس عام 2000 في كنيسة الشهيد مارجرجس بسوهاج وحتى يومنا هذا.
           </p>
         </div>
 
@@ -54,16 +51,16 @@ export default function ChoirTimeline({ history, isArabic }: ChoirTimelineProps)
                       {milestone.year}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-burgundy/10 text-burgundy text-[11px] font-bold">
-                      {isArabic ? milestone.badgeAr : milestone.badgeEn}
+                      {milestone.badgeAr}
                     </span>
                   </div>
 
                   <h3 className="text-xl font-bold text-burgundy mb-2">
-                    {isArabic ? milestone.titleAr : milestone.titleEn}
+                    {milestone.titleAr}
                   </h3>
 
                   <p className="text-sm text-charcoal-muted leading-relaxed font-sans">
-                    {isArabic ? milestone.descAr : milestone.descEn}
+                    {milestone.descAr}
                   </p>
                 </div>
               </div>

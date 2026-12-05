@@ -89,6 +89,7 @@ export async function POST(request: Request) {
       roles: rolesList,
       voicePart: user.voicePart || undefined,
       tier: user.tier || undefined,
+      profilePhotoUrl: user.profilePhotoUrl || undefined,
       exp: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
     };
 
@@ -101,6 +102,8 @@ export async function POST(request: Request) {
       redirectUrl = "/pending-approval";
     } else if (rolesList.includes("ADMIN") || rolesList.includes("SUPER_ADMIN")) {
       redirectUrl = "/admin/members";
+    } else if (rolesList.includes("SUBSCRIPTION_MANAGER")) {
+      redirectUrl = "/finance";
     }
 
     return NextResponse.json({

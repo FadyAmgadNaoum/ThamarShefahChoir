@@ -18,15 +18,14 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const session = token ? await verifySessionToken(token) : null;
 
+  // Allow API routes to return proper JSON 401/403 responses without HTML redirects
+  if (pathname.startsWith("/api")) {
+    return NextResponse.next();
+  }
+
   const isAuthRoute = pathname === "/login" || pathname === "/register";
   const isPendingRoute = pathname === "/pending-approval";
   const isAdminRoute = pathname.startsWith("/admin");
-  const isApiAuthRoute = pathname.startsWith("/api/auth");
-
-  // Allow API auth routes without redirection
-  if (isApiAuthRoute) {
-    return NextResponse.next();
-  }
 
   // Handle guest trying to access auth pages (/login, /register)
   if (isAuthRoute) {
@@ -34,9 +33,16 @@ export async function middleware(request: NextRequest) {
       if (session.status === "PENDING") {
         return NextResponse.redirect(new URL("/pending-approval", request.url));
       }
-      return NextResponse.redirect(new URL("/", request.url));
+      if (session.status !== "REJECTED") {
+        return NextResponse.redirect(new URL("/", request.url));
+      }
     }
     return NextResponse.next();
+  }
+
+  // Reject REJECTED sessions from protected pages
+  if (session && session.status === "REJECTED" && pathname !== "/") {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
   // Handle /pending-approval route
@@ -92,8 +98,9 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Protect Member Portal routes (Songs, Attendance, Excuses, Points, Subscriptions)
+  // Protect Member Portal routes (Profile, Songs, Attendance, Excuses, Points, Subscriptions)
   const isMemberGatedRoute =
+    pathname.startsWith("/profile") ||
     pathname.startsWith("/songs") ||
     pathname.startsWith("/attendance") ||
     pathname.startsWith("/excuses") ||

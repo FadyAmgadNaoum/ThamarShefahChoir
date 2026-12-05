@@ -2,15 +2,14 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Music, Play, Pause, ArrowLeft, ArrowRight, Disc3, Sparkles } from "lucide-react";
+import { Music, Play, Pause, ArrowLeft, Disc3, Sparkles } from "lucide-react";
 import { FeaturedHymnItem } from "@/data/choir-profile";
 
 interface ChoirFeaturedHymnsProps {
   hymns: FeaturedHymnItem[];
-  isArabic: boolean;
 }
 
-export default function ChoirFeaturedHymns({ hymns, isArabic }: ChoirFeaturedHymnsProps) {
+export default function ChoirFeaturedHymns({ hymns }: ChoirFeaturedHymnsProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
 
   const togglePlay = (id: string) => {
@@ -24,15 +23,13 @@ export default function ChoirFeaturedHymns({ hymns, isArabic }: ChoirFeaturedHym
           <div>
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold-50 border border-gold-200 text-burgundy text-xs font-bold mb-4">
               <Music className="w-3.5 h-3.5 text-gold-600" />
-              <span>{isArabic ? "ترانيم وكنتاتات مختارة" : "Choir Repertoire"}</span>
+              <span>ترانيم وكنتاتات مختارة</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-burgundy">
-              {isArabic ? "باقة من ألحان وتسابيح ثمر شفاه" : "Selected Anthems & Cantatas"}
+              باقة من ألحان وتسابيح ثمر شفاه
             </h2>
             <p className="text-charcoal-muted text-sm sm:text-base mt-2">
-              {isArabic
-                ? "مقتطفات من الكنتاتات الكنسية والألحان البوليفونية المسجلة لكورال ثمر شفاه."
-                : "Highlights from our sacred polyphonic hymns and festive ecclesiastical cantatas."}
+              مقتطفات من الكنتاتات الكنسية والألحان البوليفونية المسجلة لكورال ثمر شفاه.
             </p>
           </div>
 
@@ -40,8 +37,8 @@ export default function ChoirFeaturedHymns({ hymns, isArabic }: ChoirFeaturedHym
             href="/songs"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-burgundy text-gold font-bold text-sm shadow-md hover:bg-burgundy-hover transition-all self-start md:self-auto"
           >
-            <span>{isArabic ? "تصفح مكتبة الترانيم الكاملة والنوت" : "Browse Full Hymn Archive"}</span>
-            {isArabic ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
+            <span>تصفح مكتبة الترانيم الكاملة والنوت</span>
+            <ArrowLeft className="w-4 h-4" />
           </Link>
         </div>
 
@@ -72,16 +69,16 @@ export default function ChoirFeaturedHymns({ hymns, isArabic }: ChoirFeaturedHym
                       {hymn.isCantata && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold-100 text-burgundy-900 border border-gold-300">
                           <Sparkles className="w-3 h-3 text-gold-600" />
-                          <span>{isArabic ? "كنتاتا كنسية" : "Cantata"}</span>
+                          <span>كنتاتا كنسية</span>
                         </span>
                       )}
                       <span className="text-[11px] text-charcoal-muted">
-                        {isArabic ? hymn.categoryAr : hymn.categoryEn}
+                        {hymn.categoryAr}
                       </span>
                     </div>
 
                     <h3 className="text-base sm:text-lg font-bold text-burgundy group-hover:text-gold-700 transition-colors">
-                      {isArabic ? hymn.titleAr : hymn.titleEn}
+                      {hymn.titleAr}
                     </h3>
 
                     {isPlaying && (
@@ -91,7 +88,7 @@ export default function ChoirFeaturedHymns({ hymns, isArabic }: ChoirFeaturedHym
                         <div className="w-1 h-2 bg-gold animate-bounce" style={{ animationDelay: "300ms" }} />
                         <div className="w-1 h-4 bg-burgundy animate-bounce" style={{ animationDelay: "450ms" }} />
                         <span className="text-[10px] text-charcoal-muted ms-1">
-                          {isArabic ? "جارٍ التشغيل التجريبي..." : "Playing preview..."}
+                          جارٍ التشغيل التجريبي...
                         </span>
                       </div>
                     )}
@@ -107,7 +104,7 @@ export default function ChoirFeaturedHymns({ hymns, isArabic }: ChoirFeaturedHym
                     href="/songs"
                     className="text-[11px] font-bold text-burgundy hover:underline"
                   >
-                    {isArabic ? "عرض النوتة" : "Score"}
+                    عرض النوتة
                   </Link>
                 </div>
               </div>

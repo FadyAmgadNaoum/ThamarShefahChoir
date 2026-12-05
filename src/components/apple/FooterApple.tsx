@@ -5,11 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ShieldCheck, Heart, Sparkles, MapPin } from "lucide-react";
 
-interface FooterAppleProps {
-  isArabic: boolean;
-}
-
-export default function FooterApple({ isArabic }: FooterAppleProps) {
+export default function FooterApple() {
   return (
     <footer className="border-t border-surface-border/80 bg-surface-canvas/90 py-16 text-charcoal">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
@@ -27,31 +23,29 @@ export default function FooterApple({ isArabic }: FooterAppleProps) {
             </div>
             <div>
               <h4 className="font-display font-extrabold text-base text-burgundy">
-                {isArabic ? "كورال ثمر شفاه" : "Thamar Shefah Choir"}
+                كورال ثمر شفاه
               </h4>
               <p className="text-xs text-charcoal-muted">
-                {isArabic
-                  ? "ذبيحة تسبيح • إيبارشية سوهاج وأخميم • منذ عام 2000"
-                  : "Sacrifice of Praise • Sohag Diocese • Established 2000"}
+                ذبيحة تسبيح • إيبارشية سوهاج وأخميم • منذ عام 2000
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-charcoal-muted">
             <Link href="/attendance" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              {isArabic ? "سجل الحضور" : "Attendance"}
+              سجل الحضور
             </Link>
             <Link href="/excuses" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              {isArabic ? "بوابة الأعذار" : "Excuses"}
+              بوابة الأعذار
             </Link>
             <Link href="/admin/rehearsals" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              {isArabic ? "جدولة البروفات" : "Scheduler"}
+              جدولة البروفات
             </Link>
             <Link href="/admin/excuses" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              {isArabic ? "صندوق المشرف" : "Admin Inbox"}
+              صندوق المشرف
             </Link>
             <Link href="/login" className="px-3 py-1.5 rounded-full hover:text-burgundy transition-colors">
-              {isArabic ? "تسجيل الدخول" : "Sign In"}
+              تسجيل الدخول
             </Link>
           </div>
         </div>
@@ -59,12 +53,10 @@ export default function FooterApple({ isArabic }: FooterAppleProps) {
         {/* Verse / Spiritual Anchor Callout */}
         <div className="p-6 rounded-3xl bg-white/70 backdrop-blur-md border border-surface-border/60 text-center space-y-1 shadow-2xs">
           <p className="font-display font-bold text-sm text-burgundy">
-            {isArabic
-              ? "«فَلْنُقَدِّمْ بِهِ فِي كُلِّ حِينٍ للهِ ذَبِيحَةَ التَّسْبِيحِ، أَيْ ثَمَرَ شِفَاهٍ مُعْتَرِفَةٍ بِاسْمِهِ»"
-              : "“By him therefore let us offer the sacrifice of praise to God continually, that is, the fruit of our lips giving thanks to his name.”"}
+            «فَلْنُقَدِّمْ بِهِ فِي كُلِّ حِينٍ للهِ ذَبِيحَةَ التَّسْبِيحِ، أَيْ ثَمَرَ شِفَاهٍ مُعْتَرِفَةٍ بِاسْمِهِ»
           </p>
           <span className="text-[11px] text-charcoal-muted block font-serif">
-            {isArabic ? "(عبرانيين 13: 15)" : "(Hebrews 13:15)"}
+            (عبرانيين 13: 15)
           </span>
         </div>
 
@@ -73,9 +65,7 @@ export default function FooterApple({ isArabic }: FooterAppleProps) {
           <div className="flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-gold shrink-0" />
             <span>
-              {isArabic
-                ? "مقر الخدمة: مطرانية السيدة العذراء مريم — محافظة سوهاج"
-                : "Ministry Center: St. Mary Cathedral — Sohag Governorate"}
+              مقر الخدمة: مطرانية السيدة العذراء مريم — محافظة سوهاج
             </span>
           </div>
 

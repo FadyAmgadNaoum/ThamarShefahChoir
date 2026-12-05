@@ -6,10 +6,9 @@ import { VocalSectionInfo } from "@/data/choir-profile";
 
 interface ChoirVocalSectionsProps {
   sections: VocalSectionInfo[];
-  isArabic: boolean;
 }
 
-export default function ChoirVocalSections({ sections, isArabic }: ChoirVocalSectionsProps) {
+export default function ChoirVocalSections({ sections }: ChoirVocalSectionsProps) {
   return (
     <section className="py-20 bg-stone-900 text-white relative overflow-hidden">
       {/* Background Decorative Soundwave Ambient */}
@@ -21,15 +20,13 @@ export default function ChoirVocalSections({ sections, isArabic }: ChoirVocalSec
         <div className="text-center max-w-2xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-gold-300 text-xs font-bold mb-4 backdrop-blur-md">
             <Mic2 className="w-3.5 h-3.5 text-gold" />
-            <span>{isArabic ? "التوزيع البوليفوني المتكامل" : "Polyphonic Architecture"}</span>
+            <span>التوزيع البوليفوني المتكامل</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-white mb-4">
-            {isArabic ? "الأقسام الصوتية وتوافق الهارموني (SATB)" : "Harmonic Vocal Sections (SATB)"}
+            الأقسام الصوتية وتوافق الهارموني (SATB)
           </h2>
           <p className="text-stone-300 text-sm sm:text-base">
-            {isArabic
-              ? "يتكامل الكورال من أربعة أقسام صوتية منضبطة تنسج معاً التوافق اللحني الكنسي بجمال وخشوع."
-              : "Four structured vocal parts interwoven to create sacred polyphony with reverence and precision."}
+            يتكامل الكورال من أربعة أقسام صوتية منضبطة تنسج معاً التوافق اللحني الكنسي بجمال وخشوع.
           </p>
         </div>
 
@@ -47,18 +44,18 @@ export default function ChoirVocalSections({ sections, isArabic }: ChoirVocalSec
                     {section.symbol}
                   </div>
                   <span className="text-[11px] font-mono text-gold-300 bg-black/40 px-2.5 py-1 rounded-md border border-white/10">
-                    {isArabic ? section.rangeAr : section.rangeEn}
+                    {section.rangeAr}
                   </span>
                 </div>
 
                 {/* Section Title */}
                 <h3 className="text-xl font-bold text-white mb-2 group-hover:text-gold transition-colors">
-                  {isArabic ? section.titleAr : section.titleEn}
+                  {section.titleAr}
                 </h3>
 
                 {/* Description */}
                 <p className="text-xs sm:text-sm text-stone-300 leading-relaxed font-sans">
-                  {isArabic ? section.descAr : section.descEn}
+                  {section.descAr}
                 </p>
               </div>
 
@@ -66,9 +63,9 @@ export default function ChoirVocalSections({ sections, isArabic }: ChoirVocalSec
               <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-stone-400">
                 <span className="flex items-center gap-1">
                   <Activity className="w-3.5 h-3.5 text-gold" />
-                  <span>{isArabic ? "طبقة متزنة" : "Tuned Part"}</span>
+                  <span>طبقة متزنة</span>
                 </span>
-                <span className="text-gold-400 font-bold font-mono">100% Balanced</span>
+                <span className="text-gold-400 font-bold font-mono">100% متوازن</span>
               </div>
             </div>
           ))}

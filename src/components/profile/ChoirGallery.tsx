@@ -7,19 +7,18 @@ import { GalleryItem } from "@/data/choir-profile";
 
 interface ChoirGalleryProps {
   gallery: GalleryItem[];
-  isArabic: boolean;
 }
 
-export default function ChoirGallery({ gallery, isArabic }: ChoirGalleryProps) {
+export default function ChoirGallery({ gallery }: ChoirGalleryProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
 
   const categories = [
-    { key: "all", labelAr: "الكل", labelEn: "All" },
-    { key: "cantatas", labelAr: "كنتاتات وحفلات", labelEn: "Cantatas & Concerts" },
-    { key: "rehearsals", labelAr: "بروفات وتحضير", labelEn: "Rehearsals" },
-    { key: "liturgy", labelAr: "صلوات وطقوس", labelEn: "Liturgical Chants" },
-    { key: "fellowship", labelAr: "لقاءات وخدمة", labelEn: "Fellowship" },
+    { key: "all", labelAr: "الكل" },
+    { key: "cantatas", labelAr: "كنتاتات وحفلات" },
+    { key: "rehearsals", labelAr: "بروفات وتحضير" },
+    { key: "liturgy", labelAr: "صلوات وطقوس" },
+    { key: "fellowship", labelAr: "لقاءات وخدمة" },
   ];
 
   const filteredItems = selectedCategory === "all"
@@ -56,15 +55,13 @@ export default function ChoirGallery({ gallery, isArabic }: ChoirGalleryProps) {
         <div className="text-center max-w-2xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold-50 border border-gold-200 text-burgundy text-xs font-bold mb-4">
             <ImageIcon className="w-3.5 h-3.5 text-gold-600" />
-            <span>{isArabic ? "أرشيف الذكريات والخدمة" : "Visual Archive"}</span>
+            <span>أرشيف الذكريات والخدمة</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-burgundy mb-4">
-            {isArabic ? "معرض صور الحفلات والصلوات" : "Choir Photo Gallery"}
+            معرض صور الحفلات والصلوات
           </h2>
           <p className="text-charcoal-muted text-sm sm:text-base">
-            {isArabic
-              ? "لقطات وثائقية من احتفالات الكنتاتا، البروفات الصوتية، والصلوات الكنسية على مدار مسيرة الكورال."
-              : "Documenting our cantatas, intensive voice rehearsals, and liturgical feasts through the years."}
+            لقطات وثائقية من احتفالات الكنتاتا، البروفات الصوتية، والصلوات الكنسية على مدار مسيرة الكورال.
           </p>
         </div>
 
@@ -80,7 +77,7 @@ export default function ChoirGallery({ gallery, isArabic }: ChoirGalleryProps) {
                   : "bg-white text-charcoal border border-surface-border/80 hover:bg-gold-50/50"
               }`}
             >
-              {isArabic ? cat.labelAr : cat.labelEn}
+              {cat.labelAr}
             </button>
           ))}
         </div>
@@ -96,7 +93,7 @@ export default function ChoirGallery({ gallery, isArabic }: ChoirGalleryProps) {
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-stone-100">
                 <Image
                   src={item.imageUrl}
-                  alt={isArabic ? item.titleAr : item.titleEn}
+                  alt={item.titleAr}
                   fill
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
@@ -104,7 +101,7 @@ export default function ChoirGallery({ gallery, isArabic }: ChoirGalleryProps) {
                 <div className="absolute inset-0 bg-gradient-to-t from-stone-950/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
                   <span className="inline-flex items-center gap-1.5 text-xs text-white bg-burgundy/80 px-2.5 py-1 rounded-md backdrop-blur-sm">
                     <Eye className="w-3.5 h-3.5" />
-                    <span>{isArabic ? "عرض الصورة كاملة" : "View Photo"}</span>
+                    <span>عرض الصورة كاملة</span>
                   </span>
                 </div>
               </div>
@@ -121,11 +118,11 @@ export default function ChoirGallery({ gallery, isArabic }: ChoirGalleryProps) {
                     </span>
                   </div>
                   <h3 className="font-bold text-base text-charcoal group-hover:text-burgundy transition-colors line-clamp-1">
-                    {isArabic ? item.titleAr : item.titleEn}
+                    {item.titleAr}
                   </h3>
                   {item.captionAr && (
                     <p className="text-xs text-charcoal-muted mt-1 line-clamp-2">
-                      {isArabic ? item.captionAr : item.captionEn || item.captionAr}
+                      {item.captionAr}
                     </p>
                   )}
                 </div>
@@ -139,7 +136,7 @@ export default function ChoirGallery({ gallery, isArabic }: ChoirGalleryProps) {
           <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-gold-300">
             <ImageIcon className="w-12 h-12 text-gold-400 mx-auto mb-3" />
             <p className="text-charcoal-muted font-medium text-sm">
-              {isArabic ? "لا توجد صور في هذا القسم حالياً" : "No photos available in this category"}
+              لا توجد صور في هذا القسم حالياً
             </p>
           </div>
         )}
@@ -185,7 +182,7 @@ export default function ChoirGallery({ gallery, isArabic }: ChoirGalleryProps) {
             <div className="relative w-full h-[60vh] bg-black">
               <Image
                 src={currentPhoto.imageUrl}
-                alt={isArabic ? currentPhoto.titleAr : currentPhoto.titleEn}
+                alt={currentPhoto.titleAr}
                 fill
                 className="object-contain"
               />
@@ -196,11 +193,11 @@ export default function ChoirGallery({ gallery, isArabic }: ChoirGalleryProps) {
                 <span className="font-mono">{currentPhoto.date}</span>
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-white">
-                {isArabic ? currentPhoto.titleAr : currentPhoto.titleEn}
+                {currentPhoto.titleAr}
               </h3>
               {currentPhoto.captionAr && (
                 <p className="text-xs sm:text-sm text-stone-300 mt-1">
-                  {isArabic ? currentPhoto.captionAr : currentPhoto.captionEn || currentPhoto.captionAr}
+                  {currentPhoto.captionAr}
                 </p>
               )}
             </div>

@@ -20,7 +20,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import RehearsalAudioPlayer, { ActiveAudioTrack } from "@/components/songs/RehearsalAudioPlayer";
 import SheetMusicViewerModal from "@/components/songs/SheetMusicViewerModal";
 import { SongItem, SONG_CATEGORY_LABELS, SongCategory } from "@/lib/songs/types";
-import NavbarApple from "@/components/apple/NavbarApple";
 
 const CATEGORIES = [
   { id: "ALL", label: "الكل" },

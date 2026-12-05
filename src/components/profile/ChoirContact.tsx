@@ -7,10 +7,9 @@ import { ChoirProfileData } from "@/data/choir-profile";
 
 interface ChoirContactProps {
   contact: ChoirProfileData["contact"];
-  isArabic: boolean;
 }
 
-export default function ChoirContact({ contact, isArabic }: ChoirContactProps) {
+export default function ChoirContact({ contact }: ChoirContactProps) {
   return (
     <section id="contact" className="py-20 bg-stone-50/80 border-t border-surface-border/60 relative">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -22,17 +21,15 @@ export default function ChoirContact({ contact, isArabic }: ChoirContactProps) {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-gold-300 text-xs font-bold mb-4 backdrop-blur-md border border-white/15">
                 <HeartHandshake className="w-3.5 h-3.5" />
-                <span>{isArabic ? "خدمة ومحبة كنسية" : "Ecclesiastical Ministry"}</span>
+                <span>خدمة ومحبة كنسية</span>
               </div>
 
               <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-white mb-4">
-                {isArabic ? "انضم لأسرة كورال ثمر شفاه" : "Join the Choir Family"}
+                انضم لأسرة كورال ثمر شفاه
               </h2>
 
               <p className="text-stone-300 text-sm sm:text-base leading-relaxed mb-6">
-                {isArabic
-                  ? "نرحب دائماً بالأصوات المكرسة والراغبة في تقديم ذبيحة تسبيح نقية لمجد الله بكنيسة الشهيد مارجرجس بمطرانية سوهاج."
-                  : "We always welcome consecrated voices desiring to offer a pure sacrifice of praise at St. George Church, Sohag."}
+                نرحب دائماً بالأصوات المكرسة والراغبة في تقديم ذبيحة تسبيح نقية لمجد الله بكنيسة الشهيد مارجرجس بمطرانية سوهاج.
               </p>
 
               <div className="flex flex-wrap gap-4">
@@ -41,14 +38,14 @@ export default function ChoirContact({ contact, isArabic }: ChoirContactProps) {
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gold text-burgundy-950 font-bold text-sm sm:text-base shadow-lg hover:bg-gold-300 transition-all hover:scale-105"
                 >
                   <UserPlus className="w-4 h-4" />
-                  <span>{isArabic ? "تقديم طلب انضمام جديد" : "Apply as a New Voice"}</span>
+                  <span>تقديم طلب انضمام جديد</span>
                 </Link>
 
                 <Link
                   href="/login"
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium text-sm sm:text-base border border-white/20 backdrop-blur-md transition-all"
                 >
-                  <span>{isArabic ? "تسجيل دخول الأعضاء" : "Member Login"}</span>
+                  <span>تسجيل دخول الأعضاء</span>
                 </Link>
               </div>
             </div>
@@ -61,10 +58,10 @@ export default function ChoirContact({ contact, isArabic }: ChoirContactProps) {
                 </div>
                 <div>
                   <h3 className="font-bold text-white text-base">
-                    {isArabic ? contact.churchAr : contact.churchEn}
+                    {contact.churchAr}
                   </h3>
                   <p className="text-xs sm:text-sm text-stone-300 mt-0.5">
-                    {isArabic ? contact.addressAr : contact.addressEn}
+                    {contact.addressAr}
                   </p>
                 </div>
               </div>
@@ -75,10 +72,10 @@ export default function ChoirContact({ contact, isArabic }: ChoirContactProps) {
                 </div>
                 <div>
                   <h3 className="font-bold text-white text-base">
-                    {isArabic ? "مواعيد البروفات الدورية" : "Regular Rehearsal Times"}
+                    مواعيد البروفات الدورية
                   </h3>
                   <p className="text-xs sm:text-sm text-stone-300 mt-0.5 font-sans">
-                    {isArabic ? contact.rehearsalTimesAr : contact.rehearsalTimesEn}
+                    {contact.rehearsalTimesAr}
                   </p>
                 </div>
               </div>

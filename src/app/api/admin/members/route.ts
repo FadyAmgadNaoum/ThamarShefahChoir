@@ -117,8 +117,36 @@ export async function PATCH(request: Request) {
     const targetUser = existing[0];
     const oldStatus = targetUser.status;
 
+    // Fetch target user's current roles for privilege checks and audit
+    const existingTargetRoleRows = await db
+      .select()
+      .from(schema.userRoles)
+      .where(eq(schema.userRoles.userId, userId));
+    const allDbRoles = await db.select().from(schema.roles);
+    const roleIdToName = new Map(allDbRoles.map((r) => [r.id, r.name]));
+    const targetCurrentRoles = existingTargetRoleRows
+      .map((ur) => roleIdToName.get(ur.roleId))
+      .filter(Boolean) as string[];
+
+    const targetIsPrivileged =
+      targetCurrentRoles.includes("ADMIN") || targetCurrentRoles.includes("SUPER_ADMIN");
+
     // Update status if provided
     if (status && ["PENDING", "APPROVED", "REJECTED"].includes(status)) {
+      if (targetIsPrivileged && !currentUser.roles.includes("SUPER_ADMIN")) {
+        return NextResponse.json(
+          { error: "المشرف العام (SUPER_ADMIN) فقط يملك صلاحية تعديل حالة حسابات الإدارة" },
+          { status: 403 }
+        );
+      }
+
+      if (userId === currentUser.userId && status !== "APPROVED") {
+        return NextResponse.json(
+          { error: "لا يمكنك تعطيل أو رفض حسابك الشخصي" },
+          { status: 400 }
+        );
+      }
+
       await db
         .update(schema.users)
         .set({ status, updatedAt: new Date().toISOString() })
@@ -137,20 +165,27 @@ export async function PATCH(request: Request) {
       });
     }
 
-    // Update roles if provided (Super Admin only can assign/remove Admin roles)
+    // Update roles if provided (Super Admin only can assign/remove Admin roles or edit Admin accounts)
     if (Array.isArray(newRoles) && newRoles.length > 0) {
-      // Check if trying to modify Admin/Super Admin roles
-      const isModifyingAdmin = newRoles.includes("ADMIN") || newRoles.includes("SUPER_ADMIN");
+      const isModifyingAdmin =
+        targetIsPrivileged ||
+        newRoles.includes("ADMIN") ||
+        newRoles.includes("SUPER_ADMIN");
       if (isModifyingAdmin && !currentUser.roles.includes("SUPER_ADMIN")) {
         return NextResponse.json(
-          { error: "المشرف العام (SUPER_ADMIN) فقط يملك صلاحية منح وإلغاء رتبة أدمن" },
+          { error: "المشرف العام (SUPER_ADMIN) فقط يملك صلاحية منح وإلغاء رتب الإدارة" },
           { status: 403 }
         );
       }
 
-      // Fetch all roles to get IDs
-      const dbRoles = await db.select().from(schema.roles);
-      const roleMap = new Map(dbRoles.map((r) => [r.name, r.id]));
+      if (userId === currentUser.userId && !newRoles.includes("SUPER_ADMIN")) {
+        return NextResponse.json(
+          { error: "لا يمكنك إزالة رتبة المشرف العام من حسابك الشخصي" },
+          { status: 400 }
+        );
+      }
+
+      const roleMap = new Map(allDbRoles.map((r) => [r.name, r.id]));
 
       // Clear existing roles
       await db.delete(schema.userRoles).where(eq(schema.userRoles.userId, userId));
@@ -174,7 +209,7 @@ export async function PATCH(request: Request) {
         action: "MEMBER_ROLES_UPDATED",
         entity: "user_roles",
         entityId: userId,
-        oldValue: null,
+        oldValue: JSON.stringify(targetCurrentRoles),
         newValue: JSON.stringify(newRoles),
         reason: reason || `تحديث رتب العضو بواسطة ${currentUser.fullName}`,
       });

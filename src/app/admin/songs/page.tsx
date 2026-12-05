@@ -27,7 +27,6 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { SongItem, SONG_CATEGORY_LABELS, SongCategory } from "@/lib/songs/types";
 import SheetMusicViewerModal from "@/components/songs/SheetMusicViewerModal";
-import NavbarApple from "@/components/apple/NavbarApple";
 
 export default function AdminSongsPage() {
   const [songs, setSongs] = useState<SongItem[]>([]);

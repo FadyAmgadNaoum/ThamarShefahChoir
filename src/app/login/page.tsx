@@ -23,8 +23,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const performLogin = async (loginIdentifier: string, loginPassword: string) => {
     setError(null);
     setLoading(true);
 
@@ -32,7 +31,7 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier, password }),
+        body: JSON.stringify({ identifier: loginIdentifier, password: loginPassword }),
       });
 
       const data = (await res.json()) as { error?: string; redirectUrl?: string };
@@ -50,10 +49,34 @@ export default function LoginPage() {
     }
   };
 
-  const fillAdminCredentials = () => {
-    setIdentifier("admin@thamar-shefah.org");
-    setPassword("Admin123456!");
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await performLogin(identifier, password);
   };
+
+  const demoAccounts = [
+    {
+      roleLabel: "عضو / مرنم (User)",
+      badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+      email: "member@thamar-shefah.org",
+      password: "Member123!",
+      permissions: "حضور البروفات بالـ GPS، الترانيم والنوت، النقاط، الأعذار، الاشتراكات.",
+    },
+    {
+      roleLabel: "خادم إداري (Admin)",
+      badgeClass: "bg-amber-100 text-amber-900 border-amber-200",
+      email: "admin.servant@thamar-shefah.org",
+      password: "Admin123!",
+      permissions: "إدارة البروفات والأعذار والأعضاء والاشتراكات والتقارير والترانيم (بدون سجل التدقيق الأمني أو منح رتبة أدمن).",
+    },
+    {
+      roleLabel: "المشرف العام (Super Admin)",
+      badgeClass: "bg-rose-100 text-rose-900 border-rose-200",
+      email: "admin@thamar-shefah.org",
+      password: "Admin123456!",
+      permissions: "جميع الصلاحيات الكاملة + سجل التدقيق الأمني + منح وإلغاء رتب الإدارة.",
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-surface-canvas flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
@@ -161,29 +184,46 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Localhost Test Credentials Helper - ONLY in development */}
-          {process.env.NODE_ENV === "development" && (
-            <div className="mt-6 pt-4 border-t border-surface-border/80">
-              <div className="bg-gold-50/60 p-3 rounded-xl border border-gold-200 text-[11px] text-gold-950 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold flex items-center gap-1 text-gold-800">
-                    <Sparkles className="w-3.5 h-3.5 text-gold-600" />
-                    حساب المشرف العام للتجربة المحلية:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={fillAdminCredentials}
-                    className="text-[10px] font-bold text-burgundy underline hover:text-burgundy-hover cursor-pointer"
-                  >
-                    ملء تلقائي
-                  </button>
-                </div>
-                <p className="font-mono text-[10px] text-charcoal">
-                  admin@thamar-shefah.org / Admin123456!
-                </p>
-              </div>
+          {/* Demo Accounts Quick-Switch Helper for Testing Permissions */}
+          <div className="mt-6 pt-5 border-t border-surface-border/80 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-burgundy">
+              <Sparkles className="w-4 h-4 text-gold-600" />
+              <span>حسابات تجريبية سريعة لاستعراض الصلاحيات:</span>
             </div>
-          )}
+
+            <div className="space-y-2">
+              {demoAccounts.map((acc) => (
+                <div
+                  key={acc.email}
+                  className="p-3 rounded-2xl bg-gold-50/50 border border-gold-200/80 text-right space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${acc.badgeClass}`}>
+                      {acc.roleLabel}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => {
+                        setIdentifier(acc.email);
+                        setPassword(acc.password);
+                        performLogin(acc.email, acc.password);
+                      }}
+                      className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-burgundy text-white hover:bg-burgundy-hover transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      دخول مباشر
+                    </button>
+                  </div>
+                  <p className="font-mono text-[10px] text-charcoal" dir="ltr">
+                    {acc.email} / {acc.password}
+                  </p>
+                  <p className="text-[10px] text-charcoal-muted leading-relaxed">
+                    {acc.permissions}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
 
           {/* New Member Registration Link */}
           <div className="mt-6 text-center text-xs text-charcoal-muted">

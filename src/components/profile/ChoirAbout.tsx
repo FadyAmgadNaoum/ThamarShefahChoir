@@ -6,10 +6,9 @@ import { ChoirProfileData } from "@/data/choir-profile";
 
 interface ChoirAboutProps {
   profile: ChoirProfileData;
-  isArabic: boolean;
 }
 
-export default function ChoirAbout({ profile, isArabic }: ChoirAboutProps) {
+export default function ChoirAbout({ profile }: ChoirAboutProps) {
   const { general } = profile;
 
   const pillars = [
@@ -49,13 +48,13 @@ export default function ChoirAbout({ profile, isArabic }: ChoirAboutProps) {
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold-50 border border-gold-200 text-burgundy-900 text-xs font-bold mb-4">
             <span>🕊️</span>
-            <span>{isArabic ? "رسالة وروح الخدمة" : "Our Spiritual Mission"}</span>
+            <span>رسالة وروح الخدمة</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-burgundy mb-6">
-            {isArabic ? "ذبيحة تسبيح تُرفع بقلب واحد وصوت واحد" : "A Sacrifice of Praise with One Heart and Voice"}
+            ذبيحة تسبيح تُرفع بقلب واحد وصوت واحد
           </h2>
           <p className="text-base sm:text-lg text-charcoal-muted leading-relaxed font-sans">
-            {isArabic ? general.fullBioAr : general.fullBioEn}
+            {general.fullBioAr}
           </p>
         </div>
 
@@ -72,10 +71,10 @@ export default function ChoirAbout({ profile, isArabic }: ChoirAboutProps) {
                   <IconComponent className="w-6 h-6" />
                 </div>
                 <h3 className="text-lg font-bold text-burgundy mb-2">
-                  {isArabic ? pillar.titleAr : pillar.titleEn}
+                  {pillar.titleAr}
                 </h3>
                 <p className="text-sm text-charcoal-muted leading-relaxed">
-                  {isArabic ? pillar.descAr : pillar.descEn}
+                  {pillar.descAr}
                 </p>
               </div>
             );

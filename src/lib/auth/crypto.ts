@@ -11,6 +11,7 @@ export interface SessionPayload {
   roles: ("MEMBER" | "ADMIN" | "SUPER_ADMIN" | "SUBSCRIPTION_MANAGER")[];
   voicePart?: string;
   tier?: string;
+  profilePhotoUrl?: string;
   exp: number; // Expiration timestamp in seconds
 }
 

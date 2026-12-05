@@ -235,36 +235,88 @@ export async function initLocalDb(client: ReturnType<typeof createClient>) {
     });
   }
 
-  // Seed default Admin user for local testing if not exists
-  const adminCheck = await client.execute({
-    sql: "SELECT id FROM users WHERE email = ? LIMIT 1",
-    args: ["admin@thamar-shefah.org"],
-  });
+  // Seed demo accounts (Super Admin, Admin, Member) if not already present
+  const initialEmail = (process.env.INITIAL_ADMIN_EMAIL || "admin@thamar-shefah.org").trim().toLowerCase();
+  const initialPassword =
+    process.env.INITIAL_ADMIN_PASSWORD ||
+    (process.env.NODE_ENV === "production" ? crypto.randomUUID() : "Admin123456!");
 
-  if (adminCheck.rows.length === 0) {
-    const adminId = "usr_super_admin";
-    const initialEmail = process.env.INITIAL_ADMIN_EMAIL || "admin@thamar-shefah.org";
-    const initialPassword = process.env.INITIAL_ADMIN_PASSWORD || (process.env.NODE_ENV === "production" ? crypto.randomUUID() : "Admin123456!");
-    const passwordHash = await hashPassword(initialPassword);
-    await client.execute({
-      sql: `INSERT INTO users (id, email, phone, full_name, password_hash, status, voice_part, tier)
-            VALUES (?, ?, ?, ?, ?, 'APPROVED', 'TENOR', 'WORKING')`,
-      args: [
-        adminId,
-        initialEmail,
-        process.env.INITIAL_ADMIN_PHONE || "01000000001",
-        "المشرف العام (أدمن)",
-        passwordHash,
-      ],
+  const demoUsers = [
+    {
+      id: "usr_super_admin",
+      email: initialEmail,
+      phone: process.env.INITIAL_ADMIN_PHONE || "01000000001",
+      fullName: "المشرف العام (أدمن)",
+      password: initialPassword,
+      voicePart: "TENOR",
+      tier: "WORKING",
+      roleIds: defaultRoles.map((r) => r.id),
+    },
+    {
+      id: "usr_demo_admin",
+      email: "admin.servant@thamar-shefah.org",
+      phone: "01000000002",
+      fullName: "أبانوب مجدي (خادم إداري)",
+      password: process.env.DEMO_ADMIN_PASSWORD || "Admin123!",
+      voicePart: "BASS",
+      tier: "WORKING",
+      roleIds: ["role_admin", "role_sub_mgr", "role_member"],
+    },
+    {
+      id: "usr_demo_member",
+      email: "member@thamar-shefah.org",
+      phone: "01000000003",
+      fullName: "مريم يوسف (مرنمة - عضو)",
+      password: process.env.DEMO_MEMBER_PASSWORD || "Member123!",
+      voicePart: "SOPRANO",
+      tier: "STUDENT",
+      roleIds: ["role_member"],
+    },
+  ];
+
+  for (const demo of demoUsers) {
+    const existingUser = await client.execute({
+      sql: "SELECT id FROM users WHERE email = ? OR id = ? LIMIT 1",
+      args: [demo.email, demo.id],
     });
 
-    // Assign all roles to Super Admin
-    for (const r of defaultRoles) {
+    if (existingUser.rows.length === 0) {
+      const passwordHash = await hashPassword(demo.password);
       await client.execute({
-        sql: "INSERT OR IGNORE INTO user_roles (user_id, role_id, assigned_by) VALUES (?, ?, ?)",
-        args: [adminId, r.id, "SYSTEM_INIT"],
+        sql: `INSERT INTO users (id, email, phone, full_name, password_hash, status, voice_part, tier)
+              VALUES (?, ?, ?, ?, ?, 'APPROVED', ?, ?)`,
+        args: [
+          demo.id,
+          demo.email,
+          demo.phone,
+          demo.fullName,
+          passwordHash,
+          demo.voicePart,
+          demo.tier,
+        ],
       });
+
+      for (const roleId of demo.roleIds) {
+        await client.execute({
+          sql: "INSERT OR IGNORE INTO user_roles (user_id, role_id, assigned_by) VALUES (?, ?, ?)",
+          args: [demo.id, roleId, "SYSTEM_INIT"],
+        });
+      }
     }
+  }
+
+  // Seed default active quarter if none exists so points/rehearsals work out of the box
+  const quarterCheck = await client.execute("SELECT id FROM quarters LIMIT 1");
+  if (quarterCheck.rows.length === 0) {
+    const now = new Date();
+    const year = now.getFullYear();
+    const qStart = `${year}-01-01`;
+    const qEnd = `${year}-12-31`;
+    await client.execute({
+      sql: `INSERT OR IGNORE INTO quarters (id, name, start_date, end_date, status)
+            VALUES (?, ?, ?, ?, 'ACTIVE')`,
+      args: [`qtr_default_${year}`, `دورة الخدمة ${year}`, qStart, qEnd],
+    });
   }
 
   // Safe runtime schema migrations
